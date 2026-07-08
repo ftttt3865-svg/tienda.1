@@ -1,0 +1,2930 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PTARMIGAN MEDIA - Sistema de Gestión Inteligente</title>
+    <!-- Tailwind CSS para diseño fluido, responsivo y adaptativo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Iconos Lucide Premium -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Gráficos Interactivos con Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cyber: {
+                            bg: '#fcf8f9', // Blanco con sutil matiz rosado premium
+                            card: '#ffffff', // Blanco puro
+                            border: '#fbcfe8', // Borde rosado suave (Pink-200)
+                            accent: '#db2777', // Rosado intenso (Pink-600) para acentos y llamadas a la acción
+                            accentHover: '#be185d', // Rosado oscuro (Pink-700)
+                            success: '#059669', // Verde Esmeralda para éxito
+                            danger: '#e11d48',  // Rojo suave
+                            warning: '#ea580c', // Naranja/Ambar cálido
+                            purple: '#b02a87'   // Púrpura Ptarmigan (basado en el logotipo)
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #fcf8f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #fbcfe8;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #db2777;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(251, 207, 232, 0.8);
+            box-shadow: 0 4px 20px -2px rgba(219, 39, 119, 0.05);
+        }
+        /* Efecto de fondo de pantalla / Marca de agua con el logo oficial */
+        .app-workspace-bg {
+            position: relative;
+        }
+        .app-workspace-bg::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: url('Captura de pantalla 2026-06-28 171914.png');
+            background-repeat: no-repeat;
+            background-position: center 35%;
+            background-size: 32rem;
+            opacity: 0.05; /* Muy sutil para que no interfiera con la lectura */
+            pointer-events: none;
+            z-index: 0;
+        }
+        /* Transiciones fluidas para colapsar barra lateral en PC */
+        .sidebar-transition {
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-receipt, #printable-receipt * {
+                visibility: visible;
+            }
+            #printable-receipt {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                color: #000 !important;
+                background: #fff !important;
+            }
+            #receipt-print-actions {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-cyber-bg text-slate-800 min-h-screen flex flex-col font-sans selection:bg-cyber-accent selection:text-white overflow-hidden">
+
+    <!-- CONTENEDOR FLUIDO GLOBAL -->
+    <div class="flex flex-1 overflow-hidden h-screen relative w-full">
+
+        <!-- Fondo Oscuro Overlay para Cerrar Sidebar en Móvil -->
+        <div id="sidebar-overlay" onclick="toggleSidebar()" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 lg:hidden transition-opacity duration-300"></div>
+
+        <!-- BARRA LATERAL (SIDEBAR DE NAVEGACIÓN COMPLETAMENTE ADAPTABLE) -->
+        <aside id="sidebar" class="sidebar-transition fixed inset-y-0 left-0 w-64 bg-white border-r border-cyber-border flex flex-col justify-between z-50 transform lg:translate-x-0 lg:static shadow-xl lg:shadow-sm shadow-pink-100">
+            <div class="p-5 flex flex-col h-full justify-between">
+                <div>
+                    <!-- Logo & Brand de PTARMIGAN MEDIA -->
+                    <div class="flex items-center justify-between gap-3 mb-6 pb-4 border-b border-cyber-border">
+                        <div class="w-full flex justify-center py-1">
+                            <img src="Captura de pantalla 2026-06-28 171914.png" alt="PTARMIGAN MEDIA" class="h-10 object-contain w-auto" onerror="this.outerHTML='<span class=\'font-black text-cyber-purple tracking-widest text-base\'>PTARMIGAN MEDIA</span>'">
+                        </div>
+                        <!-- Botón cerrar sidebar sólo visible en móvil/tablet -->
+                        <button onclick="toggleSidebar()" class="lg:hidden p-1.5 text-slate-400 hover:text-cyber-accent hover:bg-pink-50 rounded-lg">
+                            <i data-lucide="x" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <!-- Navegación de módulos dinámicos -->
+                    <nav class="space-y-1 overflow-y-auto max-h-[calc(100vh-230px)] pr-1">
+                        <button onclick="switchModule('dashboard')" class="nav-link w-full flex items-center gap-3 px-4 py-2 rounded-xl text-slate-500 hover:text-cyber-accent hover:bg-pink-50 transition-all duration-200 text-sm font-semibold" data-module="dashboard">
+                            <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+                        </button>
+                        <button onclick="switchModule('ventas')" class="nav-link w-full flex items-center gap-3 px-4 py-2 rounded-xl text-slate-500 hover:text-cyber-accent hover:bg-pink-50 transition-all duration-200 text-sm font-semibold" data-module="ventas">
+                            <i data-lucide="shopping-cart" class="w-4 h-4"></i> Ventas & POS
+                        </button>
+                        <button onclick="switchModule('cotizaciones')" class="nav-link w-full flex items-center gap-3 px-4 py-2 rounded-xl text-slate-500 hover:text-cyber-accent hover:bg-pink-50 transition-all duration-200 text-sm font-semibold" data-module="cotizaciones">
+                            <i data-lucide="file-text" class="w-4 h-4"></i> Cotizaciones
+                        </button>
+                        <button onclick="switchModule('facturas')" class="nav-link w-full flex items-center gap-3 px-4 py-2 rounded-xl text-slate-500 hover:text-cyber-accent hover:bg-pink-50 transition-all duration-200 text-sm font-semibold" data-module="facturas">
+                            <i data-lucide="receipt" class="w-4 h-4"></i> Historial Facturas
+                        </button>
+                        <button onclick="switchModule('productos')" class="nav-link w-full flex items-center gap-3 px-4 py-2 rounded-xl text-slate-500 hover:text-cyber-accent hover:bg-pink-50 transition-all duration-200 text-sm font-semibold" data-module="productos">
+                            <i data-lucide="package-search" class="w-4 h-4"></i> Productos (CRUD)
+                        </button>
+                        <button onclick="switchModule('inventario')" class="nav-link w-full flex items-center gap-3 px-4 py-2 rounded-xl text-slate-500 hover:text-cyber-accent hover:bg-pink-50 transition-all duration-200 text-sm font-semibold" data-module="inventario">
+                            <i data-lucide="boxes" class="w-4 h-4"></i> Inventario
+                        </button>
+                        <button onclick="switchModule('suscripciones')" class="nav-link w-full flex items-center gap-3 px-4 py-2 rounded-xl text-slate-500 hover:text-cyber-accent hover:bg-pink-50 transition-all duration-200 text-sm font-semibold" data-module="suscripciones">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i> Suscripción PMC
+                        </button>
+                        <button onclick="switchModule('citas')" class="nav-link w-full flex items-center gap-3 px-4 py-2 rounded-xl text-slate-500 hover:text-cyber-accent hover:bg-pink-50 transition-all duration-200 text-sm font-semibold" data-module="citas">
+                            <i data-lucide="calendar-days" class="w-4 h-4"></i> Citas & Reingreso
+                        </button>
+                        <button onclick="switchModule('clientes')" class="nav-link w-full flex items-center gap-3 px-4 py-2 rounded-xl text-slate-500 hover:text-cyber-accent hover:bg-pink-50 transition-all duration-200 text-sm font-semibold" data-module="clientes">
+                            <i data-lucide="users" class="w-4 h-4"></i> Clientes
+                        </button>
+                        <button onclick="switchModule('proveedores')" class="nav-link w-full flex items-center gap-3 px-4 py-2 rounded-xl text-slate-500 hover:text-cyber-accent hover:bg-pink-50 transition-all duration-200 text-sm font-semibold" data-module="proveedores">
+                            <i data-lucide="truck" class="w-4 h-4"></i> Proveedores
+                        </button>
+                        <button onclick="switchModule('gastos')" class="nav-link w-full flex items-center gap-3 px-4 py-2 rounded-xl text-slate-500 hover:text-cyber-accent hover:bg-pink-50 transition-all duration-200 text-sm font-semibold" data-module="gastos">
+                            <i data-lucide="trending-down" class="w-4 h-4"></i> Gastos
+                        </button>
+                        <button onclick="switchModule('reportes')" class="nav-link w-full flex items-center gap-3 px-4 py-2 rounded-xl text-slate-500 hover:text-cyber-accent hover:bg-pink-50 transition-all duration-200 text-sm font-semibold" data-module="reportes">
+                            <i data-lucide="line-chart" class="w-4 h-4"></i> Reportes
+                        </button>
+                        <button onclick="switchModule('usuarios')" class="nav-link w-full flex items-center gap-3 px-4 py-2 rounded-xl text-slate-500 hover:text-cyber-accent hover:bg-pink-50 transition-all duration-200 text-sm font-semibold" data-module="usuarios">
+                            <i data-lucide="user-cog" class="w-4 h-4"></i> Usuarios
+                        </button>
+                        <button onclick="switchModule('configuracion')" class="nav-link w-full flex items-center gap-3 px-4 py-2 rounded-xl text-slate-500 hover:text-cyber-accent hover:bg-pink-50 transition-all duration-200 text-sm font-semibold" data-module="configuracion">
+                            <i data-lucide="settings" class="w-4 h-4"></i> Configuración
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- Footer del Sidebar con el rol activo -->
+                <div class="pt-4 border-t border-cyber-border bg-pink-50/50">
+                    <div class="flex items-center gap-3 p-1">
+                        <div class="w-9 h-9 rounded-full bg-cyber-accent/10 flex items-center justify-center text-cyber-accent font-bold text-sm">
+                            GP
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-slate-800">Gerente Ptarmigan</p>
+                            <span class="text-[10px] text-cyber-success flex items-center gap-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-cyber-success animate-ping"></span> Pastor Arold
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- PANEL DE CONTENIDO PRINCIPAL -->
+        <main id="main-content" class="flex-1 flex flex-col overflow-hidden bg-cyber-bg w-full sidebar-transition">
+
+            <!-- CABECERA SUPERIOR (TOPBAR ADAPTATIVA) -->
+            <header class="h-16 border-b border-cyber-border bg-white flex items-center justify-between px-4 sm:px-8 z-10 gap-2">
+                <div class="flex items-center gap-3">
+                    <!-- Botón de Menú Universal (Toggles en PC, Tablet y Celular) -->
+                    <button onclick="toggleSidebar()" class="p-2 text-slate-600 hover:text-cyber-accent hover:bg-pink-50 rounded-xl transition-all" title="Ocultar/Mostrar Menú">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <h1 id="module-title" class="text-sm sm:text-base md:text-xl font-black tracking-tight text-slate-800 truncate">Dashboard Principal</h1>
+                </div>
+                
+                <div class="flex items-center gap-2 sm:gap-4">
+                    <button onclick="toggleAIChat()" class="flex items-center gap-2 bg-gradient-to-r from-cyber-accent to-cyber-purple hover:opacity-95 text-white px-3 sm:px-4 py-2 rounded-xl text-[10px] sm:text-xs font-bold shadow-lg shadow-pink-500/10 transition-all duration-200">
+                        <i data-lucide="bot" class="w-4 h-4 animate-bounce"></i> <span class="hidden sm:inline">Asistente IA Ptarmigan</span>
+                    </button>
+                    <div class="text-[10px] sm:text-xs text-slate-500 bg-white px-2 sm:px-3 py-1.5 border border-cyber-border rounded-lg whitespace-nowrap hidden md:inline" id="live-clock">
+                        --:--:--
+                    </div>
+                </div>
+            </header>
+
+            <!-- CONTENEDOR DE NOTIFICACIONES TOAST -->
+            <div id="toast-container" class="fixed top-6 right-6 z-50 space-y-2 pointer-events-none"></div>
+
+            <!-- CONTENEDOR DE VISTAS DINÁMICAS (DISEÑO FLUIDO Y AUTÉNTICAMENTE RESPONSIVO) -->
+            <div class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 relative app-workspace-bg">
+
+                <!-- 1. MODULO DASHBOARD -->
+                <div id="mod-dashboard" class="module-view space-y-6">
+                    
+                    <!-- NUEVA SECCIÓN DE RESUMEN TEMPORAL DE VENTAS -->
+                    <div class="glass-card p-4 sm:p-6 rounded-2xl space-y-4 border-l-4 border-cyber-accent">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-black text-slate-800 tracking-tight text-sm sm:text-base flex items-center gap-2">
+                                <i data-lucide="calendar-range" class="text-cyber-accent"></i> Resumen de Ventas Ptarmigan
+                            </h3>
+                            <span class="text-[10px] bg-cyber-accent/10 text-cyber-accent px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">Cálculo en vivo</span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+                            <div class="bg-pink-50/50 p-4 rounded-xl border border-pink-100 text-center space-y-1">
+                                <span class="text-[10px] text-slate-500 font-bold uppercase tracking-wider block">Hoy</span>
+                                <h4 class="text-base sm:text-lg md:text-xl font-black text-cyber-accent" id="sales-today">$0.00</h4>
+                            </div>
+                            <div class="bg-pink-50/50 p-4 rounded-xl border border-pink-100 text-center space-y-1">
+                                <span class="text-[10px] text-slate-500 font-bold uppercase tracking-wider block">Últimos Días</span>
+                                <h4 class="text-base sm:text-lg md:text-xl font-black text-cyber-purple" id="sales-last-days">$0.00</h4>
+                            </div>
+                            <div class="bg-pink-50/50 p-4 rounded-xl border border-pink-100 text-center space-y-1">
+                                <span class="text-[10px] text-slate-500 font-bold uppercase tracking-wider block">Esta Semana</span>
+                                <h4 class="text-base sm:text-lg md:text-xl font-black text-slate-800" id="sales-this-week">$0.00</h4>
+                            </div>
+                            <div class="bg-pink-50/50 p-4 rounded-xl border border-pink-100 text-center space-y-1">
+                                <span class="text-[10px] text-slate-500 font-bold uppercase tracking-wider block">Este Mes</span>
+                                <h4 class="text-base sm:text-lg md:text-xl font-black text-cyber-success" id="sales-this-month">$0.00</h4>
+                            </div>
+                            <div class="bg-pink-50/50 p-4 rounded-xl border border-pink-100 text-center col-span-2 sm:col-span-1 space-y-1">
+                                <span class="text-[10px] text-slate-500 font-bold uppercase tracking-wider block">Este Año</span>
+                                <h4 class="text-base sm:text-lg md:text-xl font-black text-amber-600" id="sales-this-year">$0.00</h4>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TARJETAS ANALÍTICAS PRINCIPALES -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                        <div class="glass-card p-6 rounded-2xl flex items-center justify-between">
+                            <div class="space-y-1">
+                                <span class="text-xs text-slate-500 font-semibold tracking-wider uppercase">Ventas Totales</span>
+                                <h3 class="text-xl sm:text-2xl font-black text-cyber-accent" id="dash-sales-total">$0.00</h3>
+                            </div>
+                            <div class="p-3 bg-cyber-accent/10 rounded-xl text-cyber-accent"><i data-lucide="dollar-sign"></i></div>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl flex items-center justify-between">
+                            <div class="space-y-1">
+                                <span class="text-xs text-slate-500 font-semibold tracking-wider uppercase">Inventario Físico</span>
+                                <h3 class="text-xl sm:text-2xl font-black text-cyber-success" id="dash-inventory-total">0 items</h3>
+                            </div>
+                            <div class="p-3 bg-cyber-success/10 rounded-xl text-cyber-success"><i data-lucide="package"></i></div>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl flex items-center justify-between">
+                            <div class="space-y-1">
+                                <span class="text-xs text-slate-500 font-semibold tracking-wider uppercase">Cotizaciones</span>
+                                <h3 class="text-xl sm:text-2xl font-black text-cyber-purple" id="dash-quotes-total">0 activas</h3>
+                            </div>
+                            <div class="p-3 bg-cyber-purple/10 rounded-xl text-cyber-purple"><i data-lucide="file-text"></i></div>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl flex items-center justify-between">
+                            <div class="space-y-1">
+                                <span class="text-xs text-slate-500 font-semibold tracking-wider uppercase">Suscripciones</span>
+                                <h3 class="text-xl sm:text-2xl font-black text-amber-600" id="dash-subs-count">0</h3>
+                            </div>
+                            <div class="p-3 bg-amber-500/10 rounded-xl text-amber-600"><i data-lucide="sparkles"></i></div>
+                        </div>
+                    </div>
+
+                    <!-- GRÁFICOS FLUIDOS -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="glass-card p-4 sm:p-6 rounded-2xl lg:col-span-2 space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-bold text-slate-700 text-sm sm:text-base">Tendencia de Ventas vs Gastos</h3>
+                                <span class="text-xs text-cyber-accent">Actualizado en vivo</span>
+                            </div>
+                            <div class="h-64 sm:h-80">
+                                <canvas id="chart-sales-expenses"></canvas>
+                            </div>
+                        </div>
+                        <div class="glass-card p-4 sm:p-6 rounded-2xl space-y-4 flex flex-col justify-between">
+                            <h3 class="font-bold text-slate-700 text-sm sm:text-base">Distribución de Ingresos</h3>
+                            <div class="h-48 sm:h-64 flex justify-center">
+                                <canvas id="chart-financial-pie"></canvas>
+                            </div>
+                            <div class="text-center text-xs text-slate-400 pt-2 border-t border-cyber-border">
+                                Utilidades operativas de PTARMIGAN MEDIA Almacenes S.R.L.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. MODULO VENTAS & POS -->
+                <div id="mod-ventas" class="module-view hidden space-y-6">
+                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                        <!-- Caja de selección de productos y buscador -->
+                        <div class="xl:col-span-2 space-y-4">
+                            <div class="flex gap-3 bg-white p-2 rounded-xl border border-cyber-border">
+                                <input id="pos-search" oninput="filterPOSProducts()" onkeydown="handlePOSSearchKey(event)" type="text" placeholder="Buscador (Busca por nombre, categoría o escribe/escanea código de barra y presiona Enter)..." class="flex-grow bg-transparent border-none text-xs sm:text-sm text-slate-800 focus:ring-0 focus:outline-none px-2 py-1">
+                                <div class="bg-pink-50 text-cyber-accent p-2 rounded-lg"><i data-lucide="search" class="w-5 h-5"></i></div>
+                            </div>
+                            <!-- Grid Dinámico de productos seleccionables (Fluid Layout) -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 overflow-y-auto max-h-[500px]" id="pos-products-container">
+                                <!-- Dinámico -->
+                            </div>
+                        </div>
+
+                        <!-- Carrito y Generador de Facturas -->
+                        <div class="glass-card p-4 sm:p-6 rounded-2xl flex flex-col justify-between h-[600px]">
+                            <div class="flex flex-col flex-1 min-h-0">
+                                <div class="flex items-center justify-between border-b border-cyber-border pb-4 mb-4">
+                                    <h3 class="font-bold text-slate-800 flex items-center gap-2"><i data-lucide="shopping-basket" class="text-cyber-accent"></i> Carrito Actual</h3>
+                                    <button onclick="clearCart()" class="text-xs text-cyber-danger hover:underline font-semibold">Limpiar todo</button>
+                                </div>
+
+                                <!-- Selección rápida de Cliente -->
+                                <div class="mb-4">
+                                    <label class="block text-xs text-slate-500 font-semibold mb-2">Asociar Cliente</label>
+                                    <div class="flex gap-2">
+                                        <select id="pos-client-select" class="flex-grow bg-white border border-cyber-border rounded-xl text-sm px-3 py-2 text-slate-800 focus:border-cyber-accent focus:ring-1 focus:ring-cyber-accent">
+                                            <!-- Dynamic options -->
+                                        </select>
+                                        <button onclick="openAddClientModal()" class="bg-cyber-accent/10 hover:bg-cyber-accent/20 text-cyber-accent border border-cyber-accent/20 px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-center">
+                                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Items del Carrito -->
+                                <div class="flex-1 overflow-y-auto space-y-3 pr-2" id="cart-list">
+                                    <!-- Dinámico -->
+                                </div>
+                            </div>
+
+                            <!-- Métodos de pago y Checkout -->
+                            <div class="border-t border-cyber-border pt-4 mt-4 space-y-4">
+                                <div class="bg-pink-50/30 p-3 rounded-xl border border-cyber-border space-y-2 text-sm">
+                                    <div class="flex justify-between text-slate-500">
+                                        <span>Subtotal:</span>
+                                        <span id="pos-subtotal">$0.00</span>
+                                    </div>
+                                    <div class="flex justify-between text-slate-500">
+                                        <span>Impuestos ITBIS (18%):</span>
+                                        <span id="pos-tax">$0.00</span>
+                                    </div>
+                                    <div class="flex justify-between font-bold text-slate-800 text-base">
+                                        <span>Total:</span>
+                                        <span id="pos-total">$0.00</span>
+                                    </div>
+                                </div>
+
+                                <!-- Selección de Método de Pago -->
+                                <div class="grid grid-cols-2 gap-2" id="pos-payment-method">
+                                    <button onclick="selectPaymentMethod('efectivo')" id="pay-efectivo" class="payment-opt-btn border border-cyber-accent bg-cyber-accent/10 text-cyber-accent text-xs py-2 rounded-xl font-bold transition-all">Efectivo</button>
+                                    <button onclick="selectPaymentMethod('transferencia')" id="pay-transferencia" class="payment-opt-btn border border-cyber-border text-slate-500 text-xs py-2 rounded-xl font-medium transition-all">Transferencia</button>
+                                    <button onclick="selectPaymentMethod('credito')" id="pay-credito" class="payment-opt-btn border border-cyber-border text-slate-500 text-xs py-2 rounded-xl font-medium transition-all">A Créditos</button>
+                                    <button onclick="selectPaymentMethod('cotizacion')" id="pay-cotizacion" class="payment-opt-btn border border-cyber-border text-slate-500 text-xs py-2 rounded-xl font-medium transition-all">Cotización</button>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button onclick="processPOSOrder()" class="bg-cyber-success hover:bg-cyber-success/90 text-white font-bold py-3 px-2 sm:px-4 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all">
+                                        <i data-lucide="badge-check" class="w-4 h-4"></i> Cobrar
+                                    </button>
+                                    <button onclick="triggerReceiptPrint()" class="bg-cyber-accent hover:bg-cyber-accentHover text-white font-bold py-3 px-2 sm:px-4 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all">
+                                        <i data-lucide="printer" class="w-4 h-4"></i> Factura
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2B. MODULO COTIZACIONES -->
+                <div id="mod-cotizaciones" class="module-view hidden space-y-6">
+                    <div class="glass-card p-4 sm:p-6 rounded-2xl space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <h3 class="font-bold text-slate-800 text-base sm:text-lg">Historial de Cotizaciones Emitidas</h3>
+                            <span class="text-xs text-cyber-purple font-semibold uppercase">Planificación y Presupuestos</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm border-collapse min-w-[600px]">
+                                <thead>
+                                    <tr class="border-b border-cyber-border text-slate-500 uppercase text-xs">
+                                        <th class="py-3 px-4">Cotización #</th>
+                                        <th class="py-3 px-4">Cliente</th>
+                                        <th class="py-3 px-4">Fecha</th>
+                                        <th class="py-3 px-4 text-right">Monto Estimado</th>
+                                        <th class="py-3 px-4 text-center">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="quotes-table-body">
+                                    <!-- Dynamic Rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. MODULO HISTORIAL FACTURAS -->
+                <div id="mod-facturas" class="module-view hidden space-y-6">
+                    <div class="glass-card p-4 sm:p-6 rounded-2xl space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <h3 class="font-bold text-slate-800 text-base sm:text-lg">Registro de Facturas Procesadas</h3>
+                            <span class="text-xs text-slate-500">Historial general y cuadre de caja</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm border-collapse min-w-[600px]">
+                                <thead>
+                                    <tr class="border-b border-cyber-border text-slate-500 uppercase text-xs">
+                                        <th class="py-3 px-4">Factura #</th>
+                                        <th class="py-3 px-4">Cliente</th>
+                                        <th class="py-3 px-4">Fecha</th>
+                                        <th class="py-3 px-4">Método</th>
+                                        <th class="py-3 px-4 text-right">Total</th>
+                                        <th class="py-3 px-4 text-center">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="invoices-table-body">
+                                    <!-- Dinámico -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. MODULO PRODUCTOS (CRUD) -->
+                <div id="mod-productos" class="module-view hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div class="flex gap-3 bg-white p-2 rounded-xl border border-cyber-border w-full sm:max-w-md">
+                            <input id="product-search" oninput="filterProductsTable()" type="text" placeholder="Buscar por nombre, categoría o código..." class="flex-grow bg-transparent border-none text-sm text-slate-800 focus:ring-0 focus:outline-none px-4 py-2">
+                            <div class="bg-pink-50 text-cyber-accent p-2 rounded-lg"><i data-lucide="search" class="w-4 h-4"></i></div>
+                        </div>
+                        <button onclick="openProductModal()" class="w-full sm:w-auto bg-cyber-accent hover:bg-cyber-accentHover text-white px-6 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-md shadow-pink-200">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Añadir Producto
+                        </button>
+                    </div>
+
+                    <div class="glass-card rounded-2xl overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm border-collapse min-w-[700px]">
+                                <thead>
+                                    <tr class="border-b border-cyber-border text-slate-500 uppercase text-xs bg-pink-50/30">
+                                        <th class="py-4 px-6">ID</th>
+                                        <th class="py-4 px-6">Código Barras</th>
+                                        <th class="py-4 px-6">Nombre de Producto</th>
+                                        <th class="py-4 px-6">Categoría</th>
+                                        <th class="py-4 px-6 text-right">Precio Venta</th>
+                                        <th class="py-4 px-6 text-center">Stock</th>
+                                        <th class="py-4 px-6 text-center">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="products-table-body">
+                                    <!-- Dinámico -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. MODULO INVENTARIO -->
+                <div id="mod-inventario" class="module-view hidden space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                        <div class="glass-card p-6 rounded-2xl border-l-4 border-cyber-success flex items-center gap-4">
+                            <div class="p-3 bg-cyber-success/10 rounded-xl text-cyber-success"><i data-lucide="check-circle" class="w-6 h-6"></i></div>
+                            <div>
+                                <h4 class="text-sm text-slate-500 font-semibold uppercase">Salud del Inventario</h4>
+                                <p class="text-xl font-black text-slate-800" id="inv-health-ok">0 Ítems Correctos</p>
+                            </div>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl border-l-4 border-cyber-warning flex items-center gap-4">
+                            <div class="p-3 bg-cyber-warning/10 rounded-xl text-cyber-warning"><i data-lucide="alert-triangle" class="w-6 h-6"></i></div>
+                            <div>
+                                <h4 class="text-sm text-slate-500 font-semibold uppercase">Stock Bajo</h4>
+                                <p class="text-xl font-black text-slate-800" id="inv-low-stock">0 Ítems en Alerta</p>
+                            </div>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl border-l-4 border-cyber-danger flex items-center gap-4">
+                            <div class="p-3 bg-cyber-danger/10 rounded-xl text-cyber-danger"><i data-lucide="x-circle" class="w-6 h-6"></i></div>
+                            <div>
+                                <h4 class="text-sm text-slate-500 font-semibold uppercase">Agotado Total</h4>
+                                <p class="text-xl font-black text-slate-800" id="inv-out-of-stock">0 Ítems Agotados</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-card p-4 sm:p-6 rounded-2xl space-y-4">
+                        <div class="flex items-center justify-between border-b border-cyber-border pb-4">
+                            <h3 class="font-bold text-slate-800 text-base sm:text-lg">Actualización Rápida de Existencias</h3>
+                            <span class="text-xs text-cyber-accent font-semibold uppercase">Bodega PMC</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm border-collapse min-w-[700px]">
+                                <thead>
+                                    <tr class="text-slate-500 uppercase text-xs border-b border-cyber-border/80">
+                                        <th class="py-3 px-4">Herramienta / Material</th>
+                                        <th class="py-3 px-4">Código de Barras</th>
+                                        <th class="py-3 px-4 text-center">Límite Crítico</th>
+                                        <th class="py-3 px-4 text-center">Stock Actual</th>
+                                        <th class="py-3 px-4 text-center">Nuevo Ajuste</th>
+                                        <th class="py-3 px-4 text-center">Estado</th>
+                                        <th class="py-3 px-4 text-center">Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="inventory-table-body">
+                                    <!-- Dinámico -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6. MODULO SUSCRIPCIONES -->
+                <div id="mod-suscripciones" class="module-view hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <h3 class="text-base sm:text-lg font-bold text-slate-800">Suscripciones & Planes PMC</h3>
+                        <button onclick="openSubModal()" class="w-full sm:w-auto bg-cyber-accent hover:bg-cyber-accentHover text-white px-6 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-md shadow-pink-200">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i> Crear Suscripción
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="subs-plans-grid">
+                        <div class="glass-card p-6 rounded-2xl border border-cyber-border relative overflow-hidden flex flex-col justify-between space-y-4">
+                            <div class="space-y-3">
+                                <span class="bg-cyber-accent/10 text-cyber-accent font-semibold text-[10px] px-2.5 py-1 rounded-full uppercase tracking-wider inline-block">Plan Semanal</span>
+                                <h4 class="text-xl sm:text-2xl font-black text-slate-800">$15.00 <span class="text-xs text-slate-500 font-normal">/ semana</span></h4>
+                                <p class="text-xs text-slate-500">Ideal para contratistas independientes con obras temporales cortas.</p>
+                            </div>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl border-2 border-cyber-accent relative overflow-hidden flex flex-col justify-between space-y-4 shadow-lg shadow-pink-100">
+                            <div class="space-y-3">
+                                <span class="bg-cyber-success/10 text-cyber-success font-semibold text-[10px] px-2.5 py-1 rounded-full uppercase tracking-wider inline-block">Plan Mensual Pro</span>
+                                <h4 class="text-xl sm:text-2xl font-black text-slate-800">$45.00 <span class="text-xs text-slate-500 font-normal">/ mes</span></h4>
+                                <p class="text-xs text-slate-500">Acceso VIP preferente con fletes bonificados y asistencia garantizada.</p>
+                            </div>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl border border-cyber-border relative overflow-hidden flex flex-col justify-between space-y-4">
+                            <div class="space-y-3">
+                                <span class="bg-cyber-purple/10 text-cyber-purple font-semibold text-[10px] px-2.5 py-1 rounded-full uppercase tracking-wider inline-block">Plan Anual Corporativo</span>
+                                <h4 class="text-xl sm:text-2xl font-black text-slate-800">$450.00 <span class="text-xs text-slate-500 font-normal">/ año</span></h4>
+                                <p class="text-xs text-slate-500">El paquete definitivo para constructoras y ferreterías industriales aliadas.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-card p-4 sm:p-6 rounded-2xl">
+                        <h3 class="font-bold text-slate-800 text-sm sm:text-base mb-4">Suscriptores PMC Activos</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm border-collapse min-w-[700px]">
+                                <thead>
+                                    <tr class="border-b border-cyber-border text-slate-500 uppercase text-xs">
+                                        <th class="py-3 px-4">Suscriptor</th>
+                                        <th class="py-3 px-4">Plan Asociado</th>
+                                        <th class="py-3 px-4">F. Inicio</th>
+                                        <th class="py-3 px-4">F. Próximo Pago</th>
+                                        <th class="py-3 px-4 text-right">Costo</th>
+                                        <th class="py-3 px-4 text-center">Estado</th>
+                                        <th class="py-3 px-4 text-center">Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="subs-table-body">
+                                    <!-- Dinámico -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7. MODULO CITAS & REINGRESO -->
+                <div id="mod-citas" class="module-view hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="space-y-1">
+                            <h3 class="text-base sm:text-lg font-bold text-slate-800">Solicitudes de Acceso & Reingreso de Personal</h3>
+                            <p class="text-xs text-slate-500">Seguridad de la Bodega. El gerente decide quién y cuándo puede volver.</p>
+                        </div>
+                        <button onclick="openCitaModal()" class="w-full sm:w-auto bg-cyber-accent hover:bg-cyber-accentHover text-white px-6 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-md shadow-pink-200">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Crear Solicitud de Cita
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Lista de Solicitudes -->
+                        <div class="lg:col-span-2 glass-card p-4 sm:p-6 rounded-2xl space-y-4">
+                            <h4 class="font-bold text-slate-800 text-xs sm:text-sm border-b border-cyber-border pb-3">Cola de Peticiones de Acceso</h4>
+                            <div class="space-y-3 overflow-y-auto max-h-[500px] pr-2" id="citas-list">
+                                <!-- Dinámico -->
+                            </div>
+                        </div>
+
+                        <!-- Panel de Información & Flujo de Decisión -->
+                        <div class="glass-card p-4 sm:p-6 rounded-2xl flex flex-col justify-between min-h-[400px] lg:h-[580px]">
+                            <div class="space-y-4">
+                                <h4 class="font-bold text-slate-800 text-xs sm:text-sm border-b border-cyber-border pb-3">Detalle de Solicitud de Reingreso</h4>
+                                <div id="cita-detail-empty" class="text-center py-16 text-slate-500 text-xs">
+                                    <i data-lucide="info" class="w-10 h-10 mx-auto mb-3 text-pink-200"></i>
+                                    Selecciona una solicitud de la cola para evaluarla y emitir tu resolución.
+                                </div>
+                                <div id="cita-detail-card" class="hidden space-y-4 text-xs">
+                                    <div class="bg-pink-50/50 p-4 rounded-xl border border-cyber-border space-y-2">
+                                        <p class="text-[10px] text-slate-500 font-bold uppercase">Datos del Ciudadano / Personal</p>
+                                        <h5 class="text-slate-800 text-sm sm:text-base font-bold" id="detail-cit-name">--</h5>
+                                        <p class="text-slate-700">Identificación/Cédula: <strong class="text-slate-800 font-mono" id="detail-cit-id">--</strong></p>
+                                        <p class="text-slate-700">Teléfono: <strong class="text-slate-800" id="detail-cit-phone">--</strong></p>
+                                    </div>
+                                    <div class="space-y-1">
+                                        <p class="text-[10px] text-slate-500 font-bold uppercase">Motivo del Acceso / Reingreso</p>
+                                        <p class="bg-white p-3 rounded-lg text-slate-700 border border-cyber-border" id="detail-cit-reason">--</p>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <p class="text-[10px] text-slate-500 font-bold uppercase">Fecha de Cita</p>
+                                            <p class="font-semibold text-slate-800 mt-1" id="detail-cit-date">--</p>
+                                        </div>
+                                        <div>
+                                            <p class="text-[10px] text-slate-500 font-bold uppercase">Hora Sugerida</p>
+                                            <p class="font-semibold text-slate-800 mt-1" id="detail-cit-time">--</p>
+                                        </div>
+                                    </div>
+                                    <div class="pt-2">
+                                        <p class="text-[10px] text-slate-500 font-bold uppercase mb-1">Estado de Aprobación</p>
+                                        <span id="detail-cit-status" class="px-2.5 py-1 rounded-full text-[10px] font-bold">--</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2 pt-4 border-t border-cyber-border hidden" id="cita-decision-panel">
+                                <button onclick="resolveCita('Aprobado')" class="w-full bg-cyber-success text-white font-bold py-3 rounded-xl text-xs hover:opacity-90 transition-all flex items-center justify-center gap-2">
+                                    <i data-lucide="check-circle" class="w-4 h-4"></i> Autorizar Reingreso (Emitir Pase)
+                                </button>
+                                <button onclick="resolveCita('Rechazado')" class="w-full bg-cyber-danger text-white font-bold py-3 rounded-xl text-xs hover:opacity-90 transition-all flex items-center justify-center gap-2">
+                                    <i data-lucide="x-circle" class="w-4 h-4"></i> Denegar Acceso
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 8. MODULO CLIENTES -->
+                <div id="mod-clientes" class="module-view hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <h3 class="text-base sm:text-lg font-bold text-slate-800">Directorio y Créditos de Clientes</h3>
+                        <button onclick="openAddClientModal()" class="w-full sm:w-auto bg-cyber-accent hover:bg-cyber-accentHover text-white px-6 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-md shadow-pink-200">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i> Añadir Cliente Nuevo
+                        </button>
+                    </div>
+
+                    <div class="glass-card rounded-2xl overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm border-collapse min-w-[600px]">
+                                <thead>
+                                    <tr class="border-b border-cyber-border text-slate-500 uppercase text-xs bg-pink-50/30">
+                                        <th class="py-4 px-6">ID</th>
+                                        <th class="py-4 px-6">Cliente</th>
+                                        <th class="py-4 px-6">Email / Teléfono</th>
+                                        <th class="py-4 px-6 text-right">Crédito Acumulado</th>
+                                        <th class="py-4 px-6 text-center">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="clients-table-body">
+                                    <!-- Dinámico -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 9. MODULO PROVEEDORES -->
+                <div id="mod-proveedores" class="module-view hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <h3 class="text-base sm:text-lg font-bold text-slate-800">Proveedores de PMC Bodega</h3>
+                        <button onclick="openSupplierModal()" class="w-full sm:w-auto bg-cyber-accent hover:bg-cyber-accentHover text-white px-6 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-md shadow-pink-200">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Registrar Proveedor
+                        </button>
+                    </div>
+
+                    <div class="glass-card rounded-2xl overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm border-collapse min-w-[600px]">
+                                <thead>
+                                    <tr class="border-b border-cyber-border text-slate-500 uppercase text-xs bg-pink-50/30">
+                                        <th class="py-4 px-6">Proveedor</th>
+                                        <th class="py-4 px-6">Contacto Directo</th>
+                                        <th class="py-4 px-6">Ubicación / Bodega</th>
+                                        <th class="py-4 px-6 text-center">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="suppliers-table-body">
+                                    <!-- Dinámico -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 10. MODULO GASTOS -->
+                <div id="mod-gastos" class="module-view hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <h3 class="text-base sm:text-lg font-bold text-slate-800">Registro Operativo de Gastos</h3>
+                        <button onclick="openExpenseModal()" class="w-full sm:w-auto bg-cyber-danger hover:opacity-90 text-white px-6 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-md shadow-rose-200">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Registrar Gasto Nuevo
+                        </button>
+                    </div>
+
+                    <div class="glass-card rounded-2xl overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm border-collapse min-w-[600px]">
+                                <thead>
+                                    <tr class="border-b border-cyber-border text-slate-500 uppercase text-xs bg-pink-50/30">
+                                        <th class="py-4 px-6">Descripción</th>
+                                        <th class="py-4 px-6 text-center">Fecha</th>
+                                        <th class="py-4 px-6">Categoría</th>
+                                        <th class="py-4 px-6 text-right">Monto</th>
+                                        <th class="py-4 px-6 text-center">Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="expenses-table-body">
+                                    <!-- Dinámico -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 11. MODULO REPORTES -->
+                <div id="mod-reportes" class="module-view hidden space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div class="glass-card p-6 rounded-2xl flex flex-col justify-between min-h-[140px]">
+                            <h4 class="text-slate-500 text-xs font-bold uppercase tracking-wider">Ingreso Bruto</h4>
+                            <p class="text-3xl sm:text-4xl font-extrabold text-cyber-success mt-2" id="rep-total-in">+$0.00</p>
+                            <span class="text-[10px] text-slate-400 mt-2">Facturado en terminal</span>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl flex flex-col justify-between min-h-[140px]">
+                            <h4 class="text-slate-500 text-xs font-bold uppercase tracking-wider">Egresos Totales</h4>
+                            <p class="text-3xl sm:text-4xl font-extrabold text-cyber-danger mt-2" id="rep-total-out">-$0.00</p>
+                            <span class="text-[10px] text-slate-400 mt-2">Gastos operativos & compras</span>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl flex flex-col justify-between min-h-[140px] sm:col-span-2 lg:col-span-1">
+                            <h4 class="text-slate-500 text-xs font-bold uppercase tracking-wider">Balance Neto PMC</h4>
+                            <p class="text-3xl sm:text-4xl font-extrabold text-cyber-accent mt-2" id="rep-net-profit">$0.00</p>
+                            <span class="text-[10px] text-slate-400 mt-2">Utilidades nítidas en caja</span>
+                        </div>
+                    </div>
+
+                    <div class="glass-card p-4 sm:p-6 rounded-2xl space-y-4">
+                        <h3 class="font-bold text-slate-800 text-base sm:text-lg">Auditoría Financiera de PMC</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm border-collapse min-w-[600px]">
+                                <thead>
+                                    <tr class="text-slate-500 uppercase text-xs border-b border-cyber-border">
+                                        <th class="py-3 px-4">Operación</th>
+                                        <th class="py-3 px-4">Tipo</th>
+                                        <th class="py-3 px-4">Fecha</th>
+                                        <th class="py-3 px-4 text-right">Monto</th>
+                                        <th class="py-3 px-4 text-center">Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="audit-table-body">
+                                    <!-- Dinámico -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 12. MODULO USUARIOS -->
+                <div id="mod-usuarios" class="module-view hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <h3 class="text-base sm:text-lg font-bold text-slate-800">Personal de Caja & Bodega</h3>
+                        <button onclick="openUserModal()" class="w-full sm:w-auto bg-cyber-accent hover:bg-cyber-accentHover text-white px-6 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-md shadow-pink-200">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Añadir Colaborador
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" id="users-cards-container">
+                        <!-- Dinámico -->
+                    </div>
+                </div>
+
+                <!-- 13. MODULO CONFIGURACION -->
+                <div id="mod-configuracion" class="module-view hidden space-y-6">
+                    <div class="glass-card p-4 sm:p-6 rounded-2xl max-w-2xl space-y-6">
+                        <h3 class="text-base sm:text-lg font-bold text-slate-800 border-b border-cyber-border pb-3">Ajustes Generales del Sistema & Factura</h3>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                            <div class="space-y-2">
+                                <label class="block text-xs font-bold text-slate-500 uppercase">Nombre del Gerente</label>
+                                <input type="text" id="cfg-manager-name" class="w-full bg-white border border-cyber-border rounded-xl text-sm px-4 py-3 text-slate-800 focus:border-cyber-accent focus:ring-1 focus:ring-cyber-accent">
+                            </div>
+                            <div class="space-y-2">
+                                <label class="block text-xs font-bold text-slate-500 uppercase">Teléfono de Gerente de Bodega</label>
+                                <input type="text" id="cfg-manager-phone" class="w-full bg-white border border-cyber-border rounded-xl text-sm px-4 py-3 text-slate-800 focus:border-cyber-accent focus:ring-1 focus:ring-cyber-accent">
+                            </div>
+                            <div class="space-y-2 sm:col-span-2">
+                                <label class="block text-xs font-bold text-slate-500 uppercase">Impuesto ITBIS (%)</label>
+                                <input type="number" id="cfg-tax-rate" class="w-full bg-white border border-cyber-border rounded-xl text-sm px-4 py-3 text-slate-800 focus:border-cyber-accent focus:ring-1 focus:ring-cyber-accent">
+                            </div>
+                            <div class="space-y-2 sm:col-span-2">
+                                <label class="block text-xs font-bold text-slate-500 uppercase">Dirección Física de Bodega PMC</label>
+                                <textarea id="cfg-warehouse-address" rows="3" class="w-full bg-white border border-cyber-border rounded-xl text-sm px-4 py-3 text-slate-800 focus:border-cyber-accent focus:ring-1 focus:ring-cyber-accent"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end pt-4">
+                            <button onclick="saveConfiguration()" class="w-full sm:w-auto bg-cyber-success hover:opacity-95 text-white font-bold px-6 py-3 rounded-xl text-sm transition-all shadow-md">
+                                Guardar Ajustes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- IA ASSISTANT CHAT WIDGET -->
+    <div class="fixed bottom-6 right-6 z-50 flex flex-col items-end max-w-[90%] sm:max-w-[400px]">
+        <div id="ai-chat-box" class="hidden w-full sm:w-[400px] h-[500px] sm:h-[550px] glass-card rounded-2xl flex-col border border-cyber-accent/40 shadow-2xl shadow-pink-200/50 overflow-hidden mb-4 animate-scaleUp">
+            <!-- Header del Chat -->
+            <div class="p-4 bg-gradient-to-r from-cyber-accent to-cyber-purple flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center text-white">
+                        <i data-lucide="bot" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-xs text-white">Ptarmigan AI Assistant</h4>
+                        <span class="text-[9px] text-pink-100 font-semibold flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> AI Activa
+                        </span>
+                    </div>
+                </div>
+                <button onclick="toggleAIChat()" class="text-white hover:text-gray-300"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <!-- Cuerpo del Chat -->
+            <div id="ai-chat-messages" class="flex-1 p-4 overflow-y-auto space-y-4 bg-pink-50/10 flex flex-col">
+                <div class="bg-white border border-cyber-border p-3 rounded-2xl max-w-[85%] self-start text-xs leading-relaxed space-y-1 shadow-sm">
+                    <p class="text-slate-800 font-bold">¡Hola, soy el Asistente Inteligente de PTARMIGAN MEDIA! 🤖✨</p>
+                    <p class="text-slate-600 font-medium">Pregúntame sobre el balance del día, ventas de esta semana, el stock disponible, cotizaciones o citas del personal.</p>
+                </div>
+            </div>
+
+            <!-- Input del Chat -->
+            <div class="p-3 border-t border-cyber-border bg-white flex gap-2">
+                <input id="ai-chat-input" onkeydown="handleAIKeyPress(event)" type="text" placeholder="Escribe tu consulta..." class="flex-grow bg-pink-50/20 border border-cyber-border rounded-xl text-xs px-4 py-2 text-slate-800 focus:outline-none focus:border-cyber-accent">
+                <button onclick="sendAIQuery()" class="bg-cyber-accent hover:bg-cyber-accentHover text-white p-2.5 rounded-xl transition-all"><i data-lucide="send" class="w-4 h-4"></i></button>
+            </div>
+        </div>
+
+        <button onclick="toggleAIChat()" class="w-14 h-14 bg-gradient-to-tr from-cyber-accent to-cyber-purple hover:opacity-95 rounded-full shadow-lg shadow-pink-500/30 flex items-center justify-center text-white font-extrabold focus:outline-none transition-all">
+            <i data-lucide="message-square" class="w-6 h-6 animate-pulse"></i>
+        </button>
+    </div>
+
+    <!-- MODAL POPUP: RENDERIZAR FACTURA PRINT -->
+    <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div class="bg-white text-black p-8 rounded-lg max-w-sm w-full font-mono text-xs space-y-4 shadow-2xl relative" id="printable-receipt">
+            <div class="text-center space-y-1">
+                <h2 class="text-lg font-black tracking-wider text-black">BIENVENIDO A PMC</h2>
+                <p class="text-[10px]" id="rec-address">-- Dirección --</p>
+                <p class="text-[10px]" id="rec-phone">Teléfono de Gerente: --</p>
+                <p class="text-[10px]" id="rec-manager">Gerente: --</p>
+                <p class="text-[10px]" id="rec-date">Fecha: --</p>
+                <p class="text-xs font-semibold" id="rec-number">Factura #: --</p>
+            </div>
+
+            <div class="border-t border-b border-black py-2 my-2 space-y-1">
+                <div class="flex justify-between font-bold">
+                    <span>Producto</span>
+                    <span>Subtotal</span>
+                </div>
+                <div id="rec-items-list" class="space-y-1">
+                    <!-- Dynamic Receipt Items -->
+                </div>
+            </div>
+
+            <div class="space-y-1 text-right">
+                <p>Subtotal: <span id="rec-subtotal">$0.00</span></p>
+                <p>ITBIS (18%): <span id="rec-tax">$0.00</span></p>
+                <p class="font-bold text-sm border-t border-black pt-1">TOTAL: <span id="rec-total">$0.00</span></p>
+            </div>
+
+            <div class="text-center pt-4 border-t border-dashed border-gray-400">
+                <p class="font-semibold uppercase tracking-wider text-[10px]" id="rec-payment-method">Pago: Efectivo</p>
+                <p class="text-[9px] mt-2">¡Gracias por elegir PTARMIGAN MEDIA para tus proyectos!</p>
+            </div>
+
+            <div class="absolute -bottom-16 left-0 right-0 flex gap-2 justify-center" id="receipt-print-actions">
+                <button onclick="window.print()" class="bg-cyber-success text-white px-4 py-2 rounded-xl text-xs font-bold">Imprimir Real</button>
+                <button onclick="closeReceiptModal()" class="bg-cyber-danger text-white px-4 py-2 rounded-xl text-xs font-bold">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL POPUP: DETALLE & EDICION DE COTIZACIONES -->
+    <div id="quote-edit-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div class="glass-card p-6 rounded-2xl max-w-lg w-full border border-cyber-accent space-y-4">
+            <h3 class="font-black text-slate-800 text-lg">Modificar & Procesar Cotización</h3>
+            <input type="hidden" id="edit-quote-id">
+            <div class="space-y-3">
+                <div class="flex justify-between text-xs text-slate-500">
+                    <span>Cliente: <strong class="text-slate-800" id="edit-quote-client">--</strong></span>
+                    <span>Fecha: <strong class="text-slate-800" id="edit-quote-date">--</strong></span>
+                </div>
+                <!-- Items de la Cotización para Modificar -->
+                <div class="space-y-2 max-h-48 overflow-y-auto pr-1" id="edit-quote-items-container">
+                    <!-- Dinámico -->
+                </div>
+                <div class="border-t border-cyber-border pt-3 space-y-2">
+                    <div class="flex justify-between text-sm text-slate-700">
+                        <span>Total de la Cotización:</span>
+                        <strong class="text-cyber-accent font-black" id="edit-quote-total-val">$0.00</strong>
+                    </div>
+                </div>
+                <!-- Métodos de pago finales -->
+                <div>
+                    <label class="block text-xs text-slate-500 mb-2 font-bold uppercase">Seleccione Método de Pago Final para Facturar</label>
+                    <select id="edit-quote-payment-method" class="w-full bg-white border border-cyber-border rounded-xl text-xs px-3 py-2.5 text-slate-800 focus:outline-none focus:border-cyber-accent">
+                        <option value="efectivo">Efectivo</option>
+                        <option value="transferencia">Transferencia Bancaria</option>
+                        <option value="credito">A Créditos</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeQuoteEditModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 rounded-xl text-xs font-bold transition-all">Cancelar</button>
+                <button onclick="saveQuoteChanges()" class="bg-cyber-purple hover:opacity-90 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all">Guardar Cambios</button>
+                <button onclick="convertQuoteToSale()" class="bg-cyber-success hover:opacity-90 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all">Convertir a Venta Real</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL POPUP: REGISTRO DE CIUDADANO (CITAS ACCESO) -->
+    <div id="cita-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div class="glass-card p-6 rounded-2xl max-w-md w-full border border-cyber-accent space-y-4">
+            <h3 class="font-black text-slate-800 text-lg">Crear Solicitud de Cita / Entrada</h3>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-[10px] text-slate-500 mb-1 font-bold uppercase">Nombre Completo</label>
+                    <input type="text" id="cit-name" class="w-full bg-white border border-cyber-border rounded-xl px-3 py-2 text-slate-800 text-xs focus:outline-none focus:border-cyber-accent">
+                </div>
+                <div>
+                    <label class="block text-[10px] text-slate-500 mb-1 font-bold uppercase">Cédula / Pasaporte / ID</label>
+                    <input type="text" id="cit-id" placeholder="001-0000000-0" class="w-full bg-white border border-cyber-border rounded-xl px-3 py-2 text-slate-800 text-xs font-mono focus:outline-none focus:border-cyber-accent">
+                </div>
+                <div>
+                    <label class="block text-[10px] text-slate-500 mb-1 font-bold uppercase">Teléfono de Contacto</label>
+                    <input type="text" id="cit-phone" class="w-full bg-white border border-cyber-border rounded-xl px-3 py-2 text-slate-800 text-xs focus:outline-none focus:border-cyber-accent">
+                </div>
+                <div>
+                    <label class="block text-[10px] text-slate-500 mb-1 font-bold uppercase">Motivo del Acceso / Reingreso</label>
+                    <textarea id="cit-reason" rows="2" placeholder="Describa la razón del reingreso..." class="w-full bg-white border border-cyber-border rounded-xl px-3 py-2 text-slate-800 text-xs focus:outline-none focus:border-cyber-accent"></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] text-slate-500 mb-1 font-bold uppercase">Fecha Sugerida</label>
+                        <input type="date" id="cit-date" class="w-full bg-white border border-cyber-border rounded-xl px-3 py-2 text-slate-800 text-xs focus:outline-none focus:border-cyber-accent">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-500 mb-1 font-bold uppercase">Hora Sugerida</label>
+                        <input type="time" id="cit-time" class="w-full bg-white border border-cyber-border rounded-xl px-3 py-2 text-slate-800 text-xs focus:outline-none focus:border-cyber-accent">
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeCitaModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 rounded-xl text-xs font-bold transition-all">Cancelar</button>
+                <button onclick="saveCita()" class="bg-cyber-accent hover:bg-cyber-accentHover text-white px-4 py-2 rounded-xl text-xs font-bold transition-all">Enviar al Gerente</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL POPUP: CREAR SUSCRIPCIÓN -->
+    <div id="sub-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div class="glass-card p-6 rounded-2xl max-w-md w-full border border-cyber-accent space-y-4">
+            <h3 class="font-black text-slate-800 text-lg">Registrar Nueva Suscripción</h3>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-[10px] text-slate-500 mb-1 font-bold uppercase">Nombre del Suscriptor</label>
+                    <input type="text" id="sub-name" class="w-full bg-white border border-cyber-border rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-cyber-accent">
+                </div>
+                <div>
+                    <label class="block text-[10px] text-slate-500 mb-1 font-bold uppercase">Plan de Suscripción</label>
+                    <select id="sub-plan-select" class="w-full bg-white border border-cyber-border rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-cyber-accent">
+                        <option value="Plan Semanal|15">Semanal ($15.00)</option>
+                        <option value="Plan Mensual Pro|45" selected>Mensual Pro ($45.00)</option>
+                        <option value="Plan Anual Corporativo|450">Anual Corporativo ($450.00)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] text-slate-500 mb-1 font-bold uppercase">Fecha de Inicio</label>
+                    <input type="date" id="sub-start" class="w-full bg-white border border-cyber-border rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-cyber-accent">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeSubModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 rounded-xl text-xs font-bold transition-all">Cancelar</button>
+                <button onclick="saveSub()" class="bg-cyber-accent hover:bg-cyber-accentHover text-white px-4 py-2 rounded-xl text-xs font-bold transition-all">Activar Suscripción</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PRODUCTO -->
+    <div id="product-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div class="glass-card p-6 rounded-2xl max-w-md w-full border border-cyber-accent space-y-4">
+            <h3 class="font-black text-slate-800 text-lg" id="prod-modal-title">Añadir Producto</h3>
+            <div class="space-y-3">
+                <input type="hidden" id="prod-edit-id">
+                <div>
+                    <label class="block text-xs text-slate-500 mb-1">Nombre del Material / Herramienta</label>
+                    <input type="text" id="prod-name" class="w-full bg-white border border-cyber-border rounded-xl text-sm px-3 py-2 text-slate-800 focus:outline-none focus:border-cyber-accent">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-500 mb-1">Código de Barras (Único)</label>
+                    <input type="text" id="prod-barcode" placeholder="Ej: 740123456789" class="w-full bg-white border border-cyber-border rounded-xl text-sm px-3 py-2 text-slate-800 font-mono focus:outline-none focus:border-cyber-accent">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-500 mb-1">Categoría</label>
+                    <input type="text" id="prod-cat" class="w-full bg-white border border-cyber-border rounded-xl text-sm px-3 py-2 text-slate-800 focus:outline-none focus:border-cyber-accent">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-500 mb-1">Precio ($)</label>
+                        <input type="number" id="prod-price" class="w-full bg-white border border-cyber-border rounded-xl text-sm px-3 py-2 text-slate-800 focus:outline-none focus:border-cyber-accent">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-500 mb-1">Stock Inicial</label>
+                        <input type="number" id="prod-stock" class="w-full bg-white border border-cyber-border rounded-xl text-sm px-3 py-2 text-slate-800 focus:outline-none focus:border-cyber-accent">
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeProductModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 rounded-xl text-xs font-bold transition-all">Cancelar</button>
+                <button onclick="saveProduct()" class="bg-cyber-accent hover:bg-cyber-accentHover text-white px-4 py-2 rounded-xl text-xs font-bold transition-all">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CLIENTES -->
+    <div id="client-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div class="glass-card p-6 rounded-2xl max-w-md w-full border border-cyber-accent space-y-4">
+            <h3 class="font-black text-slate-800 text-lg">Registrar Cliente</h3>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs text-slate-500 mb-1">Nombre Completo</label>
+                    <input type="text" id="cli-name" class="w-full bg-white border border-cyber-border rounded-xl text-sm px-3 py-2 text-slate-800 focus:outline-none focus:border-cyber-accent">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-500 mb-1">Email / Teléfono</label>
+                    <input type="text" id="cli-contact" class="w-full bg-white border border-cyber-border rounded-xl text-sm px-3 py-2 text-slate-800 focus:outline-none focus:border-cyber-accent">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-500 mb-1">Crédito Inicial Autorizado ($)</label>
+                    <input type="number" id="cli-credit" class="w-full bg-white border border-cyber-border rounded-xl text-sm px-3 py-2 text-slate-800 focus:outline-none focus:border-cyber-accent" value="0">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeClientModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 rounded-xl text-xs font-bold transition-all">Cancelar</button>
+                <button onclick="saveClient()" class="bg-cyber-accent hover:bg-cyber-accentHover text-white px-4 py-2 rounded-xl text-xs font-bold transition-all">Registrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PROVEEDOR -->
+    <div id="supplier-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div class="glass-card p-6 rounded-2xl max-w-md w-full border border-cyber-accent space-y-4">
+            <h3 class="font-black text-slate-800 text-lg">Registrar Proveedor</h3>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs text-slate-500 mb-1">Nombre Comercial</label>
+                    <input type="text" id="sup-name" class="w-full bg-white border border-cyber-border rounded-xl text-sm px-3 py-2 text-slate-800 focus:outline-none focus:border-cyber-accent">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-500 mb-1">Contacto Directo</label>
+                    <input type="text" id="sup-contact" class="w-full bg-white border border-cyber-border rounded-xl text-sm px-3 py-2 text-slate-800 focus:outline-none focus:border-cyber-accent">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-500 mb-1">Dirección de Despacho</label>
+                    <input type="text" id="sup-address" class="w-full bg-white border border-cyber-border rounded-xl text-sm px-3 py-2 text-slate-800 focus:outline-none focus:border-cyber-accent">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeSupplierModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 rounded-xl text-xs font-bold transition-all">Cancelar</button>
+                <button onclick="saveSupplier()" class="bg-cyber-accent hover:bg-cyber-accentHover text-white px-4 py-2 rounded-xl text-xs font-bold transition-all">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL GASTO -->
+    <div id="expense-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div class="glass-card p-6 rounded-2xl max-w-md w-full border border-cyber-accent space-y-4">
+            <h3 class="font-black text-slate-800 text-lg">Registrar Gasto</h3>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs text-slate-500 mb-1">Descripción de Gasto</label>
+                    <input type="text" id="exp-name" class="w-full bg-white border border-cyber-border rounded-xl text-sm px-3 py-2 text-slate-800 focus:outline-none focus:border-cyber-accent">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-500 mb-1">Categoría</label>
+                    <input type="text" id="exp-cat" class="w-full bg-white border border-cyber-border rounded-xl text-sm px-3 py-2 text-slate-800 focus:outline-none focus:border-cyber-accent" placeholder="Fletes, Energía, Alquiler...">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-500 mb-1">Monto Total ($)</label>
+                    <input type="number" id="exp-amount" class="w-full bg-white border border-cyber-border rounded-xl text-sm px-3 py-2 text-slate-800 focus:outline-none focus:border-cyber-accent">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeExpenseModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 rounded-xl text-xs font-bold transition-all">Cancelar</button>
+                <button onclick="saveExpense()" class="bg-cyber-danger hover:opacity-90 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all">Guardar Gasto</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL USUARIO -->
+    <div id="user-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div class="glass-card p-6 rounded-2xl max-w-md w-full border border-cyber-accent space-y-4">
+            <h3 class="font-black text-slate-800 text-lg">Registrar Colaborador</h3>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs text-slate-500 mb-1">Nombre</label>
+                    <input type="text" id="usr-name" class="w-full bg-white border border-cyber-border rounded-xl text-sm px-3 py-2 text-slate-800 focus:outline-none focus:border-cyber-accent">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-500 mb-1">Puesto / Rol</label>
+                    <input type="text" id="usr-role" class="w-full bg-white border border-cyber-border rounded-xl text-sm px-3 py-2 text-slate-800 focus:outline-none focus:border-cyber-accent" placeholder="Cajero, Supervisor de Bodega...">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-500 mb-1">Estado</label>
+                    <select id="usr-status" class="w-full bg-white border border-cyber-border rounded-xl text-sm px-3 py-2 text-slate-800 focus:outline-none focus:border-cyber-accent">
+                        <option value="Activo">Activo</option>
+                        <option value="Inactivo">Inactivo</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeUserModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 rounded-xl text-xs font-bold transition-all">Cancelar</button>
+                <button onclick="saveUser()" class="bg-cyber-accent hover:bg-cyber-accentHover text-white px-4 py-2 rounded-xl text-xs font-bold transition-all">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let appState = {
+            productos: [
+                { id: 101, nombre: "Taladro Percutor Dewalt 20V", categoria: "Herramientas Eléctricas", precio: 125.00, stock: 15, limiteCritico: 5, codigoBarras: "7501001123451" },
+                { id: 102, nombre: "Amoladora Angular Bosch 4.5\"", categoria: "Herramientas Eléctricas", precio: 85.00, stock: 3, limiteCritico: 4, codigoBarras: "7501001123452" },
+                { id: 103, nombre: "Juego Llaves Inglesas Stanley 12pzs", categoria: "Herramientas Manuales", precio: 45.00, stock: 22, limiteCritico: 6, codigoBarras: "7501001123453" },
+                { id: 104, nombre: "Caja de Herramientas Metálica Pro", categoria: "Organizadores", precio: 65.00, stock: 8, limiteCritico: 3, codigoBarras: "7501001123454" },
+                { id: 105, nombre: "Cinta Métrica Stanley 8m/26ft", categoria: "Medición", precio: 15.00, stock: 45, limiteCritico: 10, codigoBarras: "7501001123455" },
+                { id: 106, nombre: "Destornillador Inalámbrico Einhell", categoria: "Herramientas Eléctricas", precio: 38.00, stock: 0, limiteCritico: 3, codigoBarras: "7501001123456" }
+            ],
+            clientes: [
+                { id: 1, nombre: "Constructora Domínguez S.A.", contacto: "carlos@dominguez.com", credito: 500.00 },
+                { id: 2, nombre: "Ing. María Rodríguez", contacto: "+1 829-555-4022", credito: 120.00 },
+                { id: 3, nombre: "Carlos Mendoza (Ferretero)", contacto: "mendoza_ferre@gmail.com", credito: 0.00 }
+            ],
+            proveedores: [
+                { id: 1, nombre: "Dewalt Latam Distribuciones", contacto: "ventas@dewalt-republic.com", direccion: "Zona Industrial Herrera" },
+                { id: 2, nombre: "Ferretería Industrial Dominicana", contacto: "809-560-1200", direccion: "Av. Luperón Km 12" }
+            ],
+            gastos: [
+                { id: 1, descripcion: "Electricidad trifásica de Bodega", categoria: "Servicios Públicos", monto: 210.00, fecha: "2026-06-20" },
+                { id: 2, descripcion: "Repuesto neumático camión PMC", categoria: "Logística", monto: 95.00, fecha: "2026-06-23" }
+            ],
+            // Facturas con fechas distribuidas para cálculo analítico
+            facturas: [
+                { 
+                    id: 4001, 
+                    cliente: "Constructora Domínguez S.A.", 
+                    items: [{ producto: "Taladro Percutor Dewalt 20V", cantidad: 2, precio: 125.00 }], 
+                    subtotal: 250.00, 
+                    itbis: 45.00, 
+                    total: 295.00, 
+                    metodo: "transferencia", 
+                    fecha: "2026-06-29 10:15" // Hoy
+                },
+                { 
+                    id: 4002, 
+                    cliente: "Ing. María Rodríguez", 
+                    items: [{ producto: "Cinta Métrica Stanley 8m/26ft", cantidad: 3, precio: 15.00 }], 
+                    subtotal: 45.00, 
+                    itbis: 8.10, 
+                    total: 53.10, 
+                    metodo: "efectivo", 
+                    fecha: "2026-06-29 11:30" // Hoy
+                },
+                { 
+                    id: 4003, 
+                    cliente: "Carlos Mendoza (Ferretero)", 
+                    items: [{ producto: "Amoladora Angular Bosch 4.5\"", cantidad: 1, precio: 85.00 }], 
+                    subtotal: 85.00, 
+                    itbis: 15.30, 
+                    total: 100.30, 
+                    metodo: "efectivo", 
+                    fecha: "2026-06-28 14:00" // Últimos días
+                },
+                { 
+                    id: 4004, 
+                    cliente: "Constructora Domínguez S.A.", 
+                    items: [{ producto: "Caja de Herramientas Metálica Pro", cantidad: 3, precio: 65.00 }], 
+                    subtotal: 195.00, 
+                    itbis: 35.10, 
+                    total: 230.10, 
+                    metodo: "credito", 
+                    fecha: "2026-06-25 16:00" // Esta semana
+                },
+                { 
+                    id: 4005, 
+                    cliente: "Ing. María Rodríguez", 
+                    items: [{ producto: "Taladro Percutor Dewalt 20V", cantidad: 1, precio: 125.00 }], 
+                    subtotal: 125.00, 
+                    itbis: 22.50, 
+                    total: 147.50, 
+                    metodo: "transferencia", 
+                    fecha: "2026-06-15 09:30" // Este mes
+                },
+                { 
+                    id: 4006, 
+                    cliente: "Carlos Mendoza (Ferretero)", 
+                    items: [{ producto: "Juego Llaves Inglesas Stanley 12pzs", cantidad: 2, precio: 45.00 }], 
+                    subtotal: 90.00, 
+                    itbis: 16.20, 
+                    total: 106.20, 
+                    metodo: "efectivo", 
+                    fecha: "2026-05-12 11:00" // Este año
+                }
+            ],
+            cotizaciones: [
+                {
+                    id: 3001,
+                    cliente: "Constructora Domínguez S.A.",
+                    items: [
+                        { producto: "Amoladora Angular Bosch 4.5\"", cantidad: 2, precio: 85.00 },
+                        { producto: "Juego Llaves Inglesas Stanley 12pzs", cantidad: 1, precio: 45.00 }
+                    ],
+                    subtotal: 215.00,
+                    itbis: 38.70,
+                    total: 253.70,
+                    fecha: "2026-06-24 16:45"
+                }
+            ],
+            suscripciones: [
+                { id: 1, nombre: "Ing. María Rodríguez", plan: "Plan Mensual Pro", fInicio: "2026-06-01", fFin: "2026-07-01", costo: 45.00, estado: "Activo" },
+                { id: 2, nombre: "Constructora Domínguez S.A.", plan: "Plan Anual Corporativo", fInicio: "2026-01-15", fFin: "2027-01-15", costo: 450.00, estado: "Activo" }
+            ],
+            citas: [
+                { id: 1, nombre: "Juan Ramón Ortiz", ident: "001-1689423-1", tlf: "829-410-1556", motivo: "Retiro personal de mercancía pesada", fCita: "2026-06-30", hCita: "09:30", estado: "Pendiente" },
+                { id: 2, nombre: "Ramón Antonio Valdez", ident: "002-1456123-5", tlf: "809-563-1200", motivo: "Auditoría de materiales de construcción", fCita: "2026-07-01", hCita: "14:00", estado: "Pendiente" }
+            ],
+            usuarios: [
+                { id: 1, nombre: "Alexander Pérez", rol: "Gerente de Logística", estado: "Activo" },
+                { id: 2, nombre: "Elena Domínguez", rol: "Administradora General", estado: "Activo" }
+            ],
+            config: {
+                managerName: "Pastor Arold Fleurimond",
+                managerPhone: "809-988-7953",
+                address: "Calle Principal, Tirson Molina, Barrio El Cerro.",
+                taxRate: 18
+            }
+        };
+
+        let currentCart = [];
+        let selectedPaymentMethod = "efectivo"; 
+        let systemCharts = {};
+        let activeCitaId = null;
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            const mainContent = document.getElementById('main-content');
+            
+            // Comportamiento responsivo fluido
+            if (window.innerWidth < 1024) {
+                // Comportamiento móvil: se despliega como overlay
+                sidebar.classList.toggle('-translate-x-full');
+                overlay.classList.toggle('hidden');
+            } else {
+                // Comportamiento PC: Se esconde/contrae completamente liberando espacio en el área principal
+                if (sidebar.style.width === '0px' || sidebar.classList.contains('-translate-x-full')) {
+                    sidebar.style.width = '16rem'; // 256px
+                    sidebar.classList.remove('-translate-x-full');
+                    mainContent.classList.remove('lg:ml-0');
+                } else {
+                    sidebar.style.width = '0px';
+                    sidebar.classList.add('-translate-x-full');
+                    mainContent.classList.add('lg:ml-0');
+                }
+            }
+            
+            // Forzar actualización de gráficos tras rediseño de canvas
+            setTimeout(() => {
+                if(systemCharts.trend) systemCharts.trend.resize();
+                if(systemCharts.financialPie) systemCharts.financialPie.resize();
+            }, 300);
+        }
+
+        // Cierra el sidebar al dar click en overlay (Móviles)
+        function closeSidebar() {
+            if (window.innerWidth < 1024) {
+                const sidebar = document.getElementById('sidebar');
+                const overlay = document.getElementById('sidebar-overlay');
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            }
+        }
+
+        function showNotification(title, message, type = "success") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const borderColors = {
+                success: "border-cyber-success text-cyber-success bg-emerald-50",
+                danger: "border-cyber-danger text-cyber-danger bg-rose-50",
+                warning: "border-cyber-warning text-cyber-warning bg-amber-50",
+                info: "border-cyber-accent text-cyber-accent bg-pink-50"
+            }[type] || "border-cyber-accent text-cyber-accent bg-pink-50";
+
+            toast.className = `p-4 rounded-xl border shadow-xl transition-all duration-300 transform translate-x-20 opacity-0 flex flex-col gap-1 w-80 pointer-events-auto ${borderColors}`;
+            toast.innerHTML = `
+                <div class="flex items-center justify-between font-black text-[10px] uppercase tracking-wider">
+                    <span>${title}</span>
+                    <button class="text-slate-400 hover:text-slate-800" onclick="this.parentElement.parentElement.remove()">✖</button>
+                </div>
+                <p class="text-slate-700 text-xs leading-normal font-medium">${message}</p>
+            `;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.remove('translate-x-20', 'opacity-0');
+            }, 50);
+
+            setTimeout(() => {
+                toast.classList.add('translate-x-20', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 5000);
+        }
+
+        function runLiveClock() {
+            const clockEl = document.getElementById('live-clock');
+            setInterval(() => {
+                const now = new Date();
+                clockEl.textContent = now.toLocaleDateString() + " | " + now.toLocaleTimeString();
+            }, 1000);
+        }
+
+        function calculateTemporalSales() {
+            // Contexto de base de datos simulado (Finales de Junio 2026)
+            const now = new Date("2026-06-29T23:59:59"); 
+            const todayStr = "2026-06-29";
+            
+            let salesToday = 0;
+            let salesLast3Days = 0;
+            let salesThisWeek = 0;
+            let salesThisMonth = 0;
+            let salesThisYear = 0;
+
+            appState.facturas.forEach(f => {
+                const parts = f.fecha.split(" ");
+                const dateStr = parts[0]; // "YYYY-MM-DD"
+                const fDate = new Date(dateStr + "T12:00:00");
+
+                const diffTime = Math.abs(now - fDate);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+                // Ventas del día de hoy
+                if (dateStr === todayStr) {
+                    salesToday += f.total;
+                }
+                // Ventas últimos 3 días
+                if (diffDays <= 3) {
+                    salesLast3Days += f.total;
+                }
+                // Ventas esta semana (del Lunes 23 de Junio en adelante)
+                const startOfWeek = new Date("2026-06-23T00:00:00");
+                if (fDate >= startOfWeek && fDate <= now) {
+                    salesThisWeek += f.total;
+                }
+                // Ventas este mes (Junio 2026)
+                if (fDate.getFullYear() === 2026 && fDate.getMonth() === 5) { // 5 = Junio
+                    salesThisMonth += f.total;
+                }
+                // Ventas este año (2026)
+                if (fDate.getFullYear() === 2026) {
+                    salesThisYear += f.total;
+                }
+            });
+
+            document.getElementById('sales-today').textContent = `$${salesToday.toFixed(2)}`;
+            document.getElementById('sales-last-days').textContent = `$${salesLast3Days.toFixed(2)}`;
+            document.getElementById('sales-this-week').textContent = `$${salesThisWeek.toFixed(2)}`;
+            document.getElementById('sales-this-month').textContent = `$${salesThisMonth.toFixed(2)}`;
+            document.getElementById('sales-this-year').textContent = `$${salesThisYear.toFixed(2)}`;
+        }
+
+        function switchModule(moduleName) {
+            document.querySelectorAll('.module-view').forEach(view => view.classList.add('hidden'));
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('bg-pink-100', 'text-cyber-accent');
+                if(link.getAttribute('data-module') === moduleName) {
+                    link.classList.add('bg-pink-100', 'text-cyber-accent');
+                }
+            });
+
+            const targetView = document.getElementById(`mod-${moduleName}`);
+            if(targetView) {
+                targetView.classList.remove('hidden');
+                targetView.classList.add('animate-fadeIn');
+            }
+
+            const titles = {
+                dashboard: "Dashboard de Operaciones",
+                ventas: "Terminal de Ventas & POS",
+                cotizaciones: "Gestión de Cotizaciones",
+                facturas: "Historial de Facturas",
+                productos: "Productos (CRUD)",
+                inventario: "Administración de Inventario",
+                suscripciones: "Suscripción PMC",
+                citas: "Citas & Reingreso de Personal",
+                clientes: "Directorio de Clientes",
+                proveedores: "Gestión de Proveedores",
+                gastos: "Registro de Gastos",
+                reportes: "Reportes Consolidados",
+                usuarios: "Personal de Caja & Bodega",
+                configuracion: "Configuración Ptarmigan"
+            };
+            document.getElementById('module-title').textContent = titles[moduleName] || "Sistema de Control";
+
+            // En pantallas pequeñas, cerramos el sidebar automáticamente al seleccionar un módulo
+            closeSidebar();
+
+            refreshViews(moduleName);
+        }
+
+        function refreshViews(module) {
+            if(module === 'dashboard' || !module) {
+                updateDashboardStats();
+                initDashboardCharts();
+                calculateTemporalSales();
+            }
+            if(module === 'ventas') {
+                renderPOSProducts();
+                renderPOSClientSelect();
+                updateCartUI();
+            }
+            if(module === 'cotizaciones') {
+                renderQuotesTable();
+            }
+            if(module === 'facturas') {
+                renderInvoicesTable();
+            }
+            if(module === 'productos') {
+                renderProductsTable();
+            }
+            if(module === 'inventario') {
+                renderInventoryTable();
+                updateInventoryCounts();
+            }
+            if(module === 'suscripciones') {
+                renderSubsTable();
+            }
+            if(module === 'citas') {
+                renderCitasList();
+            }
+            if(module === 'clientes') {
+                renderClientsTable();
+            }
+            if(module === 'proveedores') {
+                renderSuppliersTable();
+            }
+            if(module === 'gastos') {
+                renderExpensesTable();
+            }
+            if(module === 'reportes') {
+                renderFinancialSummary();
+            }
+            if(module === 'usuarios') {
+                renderUsersTable();
+            }
+        }
+
+        // --- 1. LÓGICA DEL DASHBOARD ---
+        function updateDashboardStats() {
+            const salesTotal = appState.facturas.reduce((acc, fac) => acc + fac.total, 0);
+            document.getElementById('dash-sales-total').textContent = `$${salesTotal.toFixed(2)}`;
+
+            const totalStock = appState.productos.reduce((acc, prod) => acc + prod.stock, 0);
+            document.getElementById('dash-inventory-total').textContent = `${totalStock} unidades`;
+
+            document.getElementById('dash-quotes-total').textContent = `${appState.cotizaciones.length} activas`;
+            document.getElementById('dash-subs-count').textContent = appState.suscripciones.length;
+        }
+
+        function initDashboardCharts() {
+            if(systemCharts.financialPie) systemCharts.financialPie.destroy();
+            if(systemCharts.trend) systemCharts.trend.destroy();
+
+            const totalSales = appState.facturas.reduce((acc, fac) => acc + fac.total, 0);
+            const totalExpenses = appState.gastos.reduce((acc, gas) => acc + gas.monto, 0);
+            const netProfit = totalSales - totalExpenses;
+
+            const ctxPie = document.getElementById('chart-financial-pie').getContext('2d');
+            systemCharts.financialPie = new Chart(ctxPie, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Ventas Netas', 'Gastos', 'Beneficio Neto'],
+                    datasets: [{
+                        data: [totalSales, totalExpenses, netProfit > 0 ? netProfit : 0],
+                        backgroundColor: ['#db2777', '#b02a87', '#059669'],
+                        borderColor: '#ffffff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#475569', font: { size: 10 } } }
+                    }
+                }
+            });
+
+            const ctxTrend = document.getElementById('chart-sales-expenses').getContext('2d');
+            systemCharts.trend = new Chart(ctxTrend, {
+                type: 'bar',
+                data: {
+                    labels: ['Mayo', 'Junio (Actual)'],
+                    datasets: [
+                        {
+                            label: 'Ingresos',
+                            data: [totalSales * 0.8, totalSales],
+                            backgroundColor: '#db2777'
+                        },
+                        {
+                            label: 'Egresos',
+                            data: [totalExpenses * 0.9, totalExpenses],
+                            backgroundColor: '#b02a87'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#475569' } }
+                    },
+                    scales: {
+                        x: { grid: { color: '#fbcfe8' }, ticks: { color: '#475569' } },
+                        y: { grid: { color: '#fbcfe8' }, ticks: { color: '#475569' } }
+                    }
+                }
+            });
+        }
+
+        function renderPOSProducts() {
+            const container = document.getElementById('pos-products-container');
+            container.innerHTML = '';
+
+            appState.productos.forEach(prod => {
+                const outOfStock = prod.stock <= 0;
+                container.innerHTML += `
+                    <div onclick="addCartItem(${prod.id})" class="glass-card p-4 rounded-xl flex flex-col justify-between cursor-pointer hover:border-cyber-accent transition-all duration-150 ${outOfStock ? 'opacity-50' : ''}">
+                        <div class="space-y-1">
+                            <div class="flex justify-between items-start gap-1">
+                                <span class="text-[9px] text-cyber-accent font-bold uppercase tracking-wider truncate">${prod.categoria}</span>
+                                <span class="text-[8px] text-slate-400 font-mono">${prod.codigoBarras || ''}</span>
+                            </div>
+                            <h4 class="text-slate-800 text-xs font-bold leading-tight line-clamp-2">${prod.nombre}</h4>
+                        </div>
+                        <div class="flex items-center justify-between mt-3 pt-2 border-t border-pink-100">
+                            <span class="text-xs font-black text-cyber-accent">$${prod.precio.toFixed(2)}</span>
+                            <span class="text-[9px] bg-pink-50 px-2 py-0.5 rounded border border-pink-100 ${prod.stock <= prod.limiteCritico ? 'text-cyber-danger border-cyber-danger/30 font-bold animate-pulse' : 'text-slate-500'}">Stk: ${prod.stock}</span>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function filterPOSProducts() {
+            const query = document.getElementById('pos-search').value.toLowerCase();
+            const cards = document.getElementById('pos-products-container').children;
+
+            appState.productos.forEach((prod, index) => {
+                const match = prod.nombre.toLowerCase().includes(query) || 
+                              prod.categoria.toLowerCase().includes(query) ||
+                              (prod.codigoBarras && prod.codigoBarras.toLowerCase().includes(query));
+                if (cards[index]) {
+                    cards[index].style.display = match ? 'flex' : 'none';
+                }
+            });
+        }
+
+        function handlePOSSearchKey(event) {
+            if (event.key === 'Enter') {
+                const query = event.target.value.trim();
+                if (!query) return;
+                const matchedProd = appState.productos.find(p => p.codigoBarras && p.codigoBarras === query);
+                if (matchedProd) {
+                    addCartItem(matchedProd.id);
+                    event.target.value = '';
+                    filterPOSProducts();
+                    showNotification("Escaneo Exitoso", `Se agregó "${matchedProd.nombre}" al carrito.`, "success");
+                } else {
+                    showNotification("No Encontrado", `No se encontró ningún producto con el código "${query}".`, "warning");
+                }
+            }
+        }
+
+        function renderPOSClientSelect() {
+            const select = document.getElementById('pos-client-select');
+            select.innerHTML = '<option value="">Cliente Genérico / Contado</option>';
+            appState.clientes.forEach(cli => {
+                select.innerHTML += `<option value="${cli.id}">${cli.nombre}</option>`;
+            });
+        }
+
+        function addCartItem(productId) {
+            const prod = appState.productos.find(p => p.id === productId);
+            if (!prod) return;
+            if (prod.stock <= 0) {
+                showNotification("Agotado", `¡No hay existencia de "${prod.nombre}" en la bodega!`, "danger");
+                return;
+            }
+
+            const existing = currentCart.find(item => item.id === productId);
+            if (existing) {
+                if(existing.cantidad + 1 > prod.stock) {
+                    showNotification("Límite de Stock", "No puedes superar el stock físico real de la bodega.", "warning");
+                    return;
+                }
+                existing.cantidad++;
+            } else {
+                currentCart.push({
+                    id: prod.id,
+                    nombre: prod.nombre,
+                    precio: prod.precio,
+                    cantidad: 1
+                });
+            }
+            updateCartUI();
+        }
+
+        function changeCartQty(productId, amount) {
+            const item = currentCart.find(i => i.id === productId);
+            const prod = appState.productos.find(p => p.id === productId);
+            if (!item || !prod) return;
+
+            item.cantidad += amount;
+            if(item.cantidad > prod.stock) {
+                showNotification("Límite Excedido", "Límite crítico de bodega excedido.", "warning");
+                item.cantidad = prod.stock;
+            }
+
+            if (item.cantidad <= 0) {
+                currentCart = currentCart.filter(i => i.id !== productId);
+            }
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const list = document.getElementById('cart-list');
+            list.innerHTML = '';
+
+            let subtotal = 0;
+
+            currentCart.forEach(item => {
+                const sub = item.precio * item.cantidad;
+                subtotal += sub;
+                list.innerHTML += `
+                    <div class="flex items-center justify-between bg-white p-3 rounded-xl border border-pink-100">
+                        <div class="space-y-0.5 flex-1 min-w-0 pr-2">
+                            <h4 class="text-xs font-bold text-slate-800 leading-tight truncate">${item.nombre}</h4>
+                            <span class="text-[10px] text-cyber-accent font-semibold">$${item.precio.toFixed(2)} x ${item.cantidad}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="changeCartQty(${item.id}, -1)" class="w-6 h-6 bg-pink-50 hover:bg-cyber-accent hover:text-white rounded-lg flex items-center justify-center text-xs text-slate-700 font-bold transition-all">-</button>
+                            <span class="text-xs text-slate-800 font-mono font-bold">${item.cantidad}</span>
+                            <button onclick="changeCartQty(${item.id}, 1)" class="w-6 h-6 bg-pink-50 hover:bg-cyber-accent hover:text-white rounded-lg flex items-center justify-center text-xs text-slate-700 font-bold transition-all">+</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            const taxRate = appState.config.taxRate / 100;
+            const tax = subtotal * taxRate;
+            const total = subtotal + tax;
+
+            document.getElementById('pos-subtotal').textContent = `$${subtotal.toFixed(2)}`;
+            document.getElementById('pos-tax').textContent = `$${tax.toFixed(2)}`;
+            document.getElementById('pos-total').textContent = `$${total.toFixed(2)}`;
+        }
+
+        function selectPaymentMethod(method) {
+            selectedPaymentMethod = method;
+            document.querySelectorAll('.payment-opt-btn').forEach(btn => {
+                btn.classList.remove('border-cyber-accent', 'bg-cyber-accent/10', 'text-cyber-accent', 'font-bold');
+                btn.classList.add('border-cyber-border', 'text-slate-500');
+            });
+            const selectedBtn = document.getElementById(`pay-${method}`);
+            if(selectedBtn) {
+                selectedBtn.classList.remove('border-cyber-border', 'text-slate-500');
+                selectedBtn.classList.add('border-cyber-accent', 'bg-cyber-accent/10', 'text-cyber-accent', 'font-bold');
+            }
+        }
+
+        function clearCart() {
+            currentCart = [];
+            updateCartUI();
+        }
+
+        function processPOSOrder() {
+            if (currentCart.length === 0) {
+                showNotification("Carrito Vacío", "¡El carrito está vacío!", "warning");
+                return;
+            }
+
+            const clientSelect = document.getElementById('pos-client-select');
+            const clientId = clientSelect.value;
+            let clientName = "Cliente Genérico (Contado)";
+
+            if(clientId) {
+                const foundCli = appState.clientes.find(c => c.id == clientId);
+                if(foundCli) {
+                    clientName = foundCli.nombre;
+                    if(selectedPaymentMethod === "credito") {
+                        const totalBill = currentCart.reduce((sum, item) => sum + (item.precio * item.cantidad), 0) * 1.18;
+                        foundCli.credito += totalBill;
+                        showNotification("Crédito Cargado", `Se ha cargado un saldo deudor de $${totalBill.toFixed(2)} a ${foundCli.nombre}`, "warning");
+                    }
+                }
+            } else if (selectedPaymentMethod === "credito") {
+                showNotification("Cliente Requerido", "Para registrar una venta A CRÉDITO debes seleccionar un cliente registrado.", "danger");
+                return;
+            }
+
+            const subtotal = currentCart.reduce((sum, i) => sum + (i.precio * i.cantidad), 0);
+            const tax = subtotal * (appState.config.taxRate / 100);
+            const total = subtotal + tax;
+
+            if(selectedPaymentMethod === "cotizacion") {
+                const newQuote = {
+                    id: Math.floor(3000 + Math.random() * 999),
+                    cliente: clientName,
+                    items: currentCart.map(i => ({ producto: i.nombre, cantidad: i.cantidad, precio: i.precio })),
+                    subtotal: subtotal,
+                    itbis: tax,
+                    total: total,
+                    fecha: new Date().toLocaleString()
+                };
+                appState.cotizaciones.push(newQuote);
+                showNotification("Cotización Guardada", "¡Cotización Guardada Automáticamente en el Panel!", "success");
+                clearCart();
+                switchModule('cotizaciones');
+                return;
+            }
+
+            currentCart.forEach(item => {
+                const prod = appState.productos.find(p => p.id === item.id);
+                if(prod) prod.stock -= item.cantidad;
+            });
+
+            const newInvoice = {
+                id: Math.floor(4000 + Math.random() * 9000),
+                cliente: clientName,
+                items: currentCart.map(i => ({ producto: i.nombre, cantidad: i.cantidad, precio: i.precio })),
+                subtotal: subtotal,
+                itbis: tax,
+                total: total,
+                metodo: selectedPaymentMethod,
+                fecha: new Date().toLocaleString()
+            };
+
+            appState.facturas.push(newInvoice);
+            showNotification("Venta Realizada", "¡Factura de Venta Ptarmigan Registrada con Éxito!", "success");
+            
+            loadReceiptToModal(newInvoice);
+            clearCart();
+            refreshViews('ventas');
+        }
+
+        function renderQuotesTable() {
+            const tbody = document.getElementById('quotes-table-body');
+            tbody.innerHTML = '';
+
+            if (appState.cotizaciones.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500 text-xs font-semibold">No hay cotizaciones pendientes registradas.</td></tr>`;
+                return;
+            }
+
+            appState.cotizaciones.forEach(quote => {
+                tbody.innerHTML += `
+                    <tr class="border-b border-pink-100 hover:bg-pink-50/50 transition-all text-slate-700">
+                        <td class="py-3 px-4 font-bold font-mono text-cyber-purple">#${quote.id}</td>
+                        <td class="py-3 px-4 font-semibold text-slate-800">${quote.cliente}</td>
+                        <td class="py-3 px-4 text-xs">${quote.fecha}</td>
+                        <td class="py-3 px-4 text-right font-black text-cyber-accent">$${quote.total.toFixed(2)}</td>
+                        <td class="py-3 px-4 text-center space-x-2">
+                            <button onclick="openQuoteEditModal(${quote.id})" class="bg-cyber-accent/10 hover:bg-cyber-accent/20 text-cyber-accent text-[11px] px-2.5 py-1 rounded-lg font-bold transition-all">Modificar / Facturar</button>
+                            <button onclick="deleteQuote(${quote.id})" class="text-cyber-danger hover:underline text-xs">Eliminar</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function deleteQuote(id) {
+            const doubleCheck = confirm("¿Está seguro de que desea eliminar esta cotización?");
+            if (doubleCheck) {
+                appState.cotizaciones = appState.cotizaciones.filter(q => q.id !== id);
+                renderQuotesTable();
+                showNotification("Eliminado", "Cotización eliminada correctamente.", "info");
+            }
+        }
+
+        function openQuoteEditModal(id) {
+            const quote = appState.cotizaciones.find(q => q.id === id);
+            if(!quote) return;
+
+            document.getElementById('edit-quote-id').value = quote.id;
+            document.getElementById('edit-quote-client').textContent = quote.cliente;
+            document.getElementById('edit-quote-date').textContent = quote.fecha;
+
+            renderEditQuoteItems(quote);
+            updateEditQuoteTotal(quote);
+
+            document.getElementById('quote-edit-modal').classList.remove('hidden');
+        }
+
+        function closeQuoteEditModal() {
+            document.getElementById('quote-edit-modal').classList.add('hidden');
+        }
+
+        function renderEditQuoteItems(quote) {
+            const container = document.getElementById('edit-quote-items-container');
+            container.innerHTML = '';
+
+            quote.items.forEach((item, idx) => {
+                container.innerHTML += `
+                    <div class="flex items-center justify-between bg-white p-3 rounded-xl border border-pink-100 text-xs shadow-sm">
+                        <span class="font-bold text-slate-800 max-w-[180px] truncate">${item.producto}</span>
+                        <div class="flex items-center gap-3">
+                            <div>
+                                <label class="text-[9px] text-slate-400 block">Precio Unit.</label>
+                                <input type="number" oninput="changeQuoteItemVal(${quote.id}, ${idx}, 'precio', this.value)" value="${item.precio}" class="w-16 bg-pink-50 border border-pink-100 rounded text-center text-slate-800 py-0.5 focus:outline-none focus:border-cyber-accent">
+                            </div>
+                            <div>
+                                <label class="text-[9px] text-slate-400 block">Cant.</label>
+                                <input type="number" oninput="changeQuoteItemVal(${quote.id}, ${idx}, 'cantidad', this.value)" value="${item.cantidad}" class="w-12 bg-pink-50 border border-pink-100 rounded text-center text-slate-800 py-0.5 focus:outline-none focus:border-cyber-accent">
+                            </div>
+                            <button onclick="removeQuoteItem(${quote.id}, ${idx})" class="text-cyber-danger font-bold mt-3">✖</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function changeQuoteItemVal(quoteId, idx, field, val) {
+            const quote = appState.cotizaciones.find(q => q.id === quoteId);
+            if(!quote) return;
+
+            const value = parseFloat(val);
+            if(isNaN(value) || value < 0) return;
+
+            quote.items[idx][field] = value;
+            recalculateQuoteTotals(quote);
+            updateEditQuoteTotal(quote);
+        }
+
+        function removeQuoteItem(quoteId, idx) {
+            const quote = appState.cotizaciones.find(q => q.id === quoteId);
+            if(!quote) return;
+
+            quote.items.splice(idx, 1);
+            if(quote.items.length === 0) {
+                appState.cotizaciones = appState.cotizaciones.filter(q => q.id !== quoteId);
+                closeQuoteEditModal();
+                renderQuotesTable();
+                showNotification("Removida", "La cotización fue removida porque no le quedaban ítems.", "info");
+                return;
+            }
+
+            recalculateQuoteTotals(quote);
+            renderEditQuoteItems(quote);
+            updateEditQuoteTotal(quote);
+        }
+
+        function recalculateQuoteTotals(quote) {
+            const subtotal = quote.items.reduce((sum, i) => sum + (i.precio * i.cantidad), 0);
+            quote.subtotal = subtotal;
+            quote.itbis = subtotal * (appState.config.taxRate / 100);
+            quote.total = subtotal + quote.itbis;
+        }
+
+        function updateEditQuoteTotal(quote) {
+            document.getElementById('edit-quote-total-val').textContent = `$${quote.total.toFixed(2)}`;
+        }
+
+        function saveQuoteChanges() {
+            showNotification("Guardado", "¡Se guardaron los cambios de la cotización!", "success");
+            closeQuoteEditModal();
+            renderQuotesTable();
+        }
+
+        function convertQuoteToSale() {
+            const quoteId = parseInt(document.getElementById('edit-quote-id').value);
+            const quote = appState.cotizaciones.find(q => q.id === quoteId);
+            if(!quote) return;
+
+            for (let item of quote.items) {
+                const prod = appState.productos.find(p => p.nombre === item.producto);
+                if(!prod || prod.stock < item.cantidad) {
+                    showNotification("Stock Insuficiente", `¡Error! No hay suficiente stock de "${item.producto}" para concretar esta venta.`, "danger");
+                    return;
+                }
+            }
+
+            quote.items.forEach(item => {
+                const prod = appState.productos.find(p => p.nombre === item.producto);
+                if(prod) prod.stock -= item.cantidad;
+            });
+
+            const method = document.getElementById('edit-quote-payment-method').value;
+
+            const finalInvoice = {
+                id: Math.floor(4000 + Math.random() * 9000),
+                cliente: quote.cliente,
+                items: [...quote.items],
+                subtotal: quote.subtotal,
+                itbis: quote.itbis,
+                total: quote.total,
+                metodo: method,
+                fecha: new Date().toLocaleString()
+            };
+
+            appState.facturas.push(finalInvoice);
+            appState.cotizaciones = appState.cotizaciones.filter(q => q.id !== quoteId);
+
+            showNotification("Venta Completada", "¡La Cotización ha sido convertida en Venta Oficial!", "success");
+            closeQuoteEditModal();
+            renderQuotesTable();
+            loadReceiptToModal(finalInvoice);
+        }
+
+        function renderInvoicesTable() {
+            const tbody = document.getElementById('invoices-table-body');
+            tbody.innerHTML = '';
+
+            appState.facturas.forEach(fac => {
+                const methodBadge = {
+                    efectivo: '<span class="px-2 py-0.5 rounded text-[10px] bg-cyber-success/10 text-cyber-success font-bold">Efectivo</span>',
+                    transferencia: '<span class="px-2 py-0.5 rounded text-[10px] bg-cyber-accent/10 text-cyber-accent font-bold">Transferencia</span>',
+                    credito: '<span class="px-2 py-0.5 rounded text-[10px] bg-amber-100 text-amber-700 font-bold">Crédito</span>'
+                }[fac.metodo] || '';
+
+                tbody.innerHTML += `
+                    <tr class="border-b border-pink-100 hover:bg-pink-50/50 transition-all text-slate-700">
+                        <td class="py-3 px-4 font-bold font-mono text-cyber-accent">#${fac.id}</td>
+                        <td class="py-3 px-4 font-semibold text-slate-800">${fac.cliente}</td>
+                        <td class="py-3 px-4 text-xs">${fac.fecha}</td>
+                        <td class="py-3 px-4">${methodBadge}</td>
+                        <td class="py-3 px-4 text-right font-black text-slate-800">$${fac.total.toFixed(2)}</td>
+                        <td class="py-3 px-4 text-center space-x-2">
+                            <button onclick="viewReceiptDirectly(${fac.id})" class="text-cyber-accent hover:underline text-xs font-bold">Ver Factura</button>
+                            <button onclick="deleteInvoice(${fac.id})" class="text-cyber-danger hover:underline text-xs font-bold">Eliminar / Anular</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function deleteInvoice(id) {
+            const doubleCheck = confirm("¿Está seguro de que desea eliminar/anular esta factura? El inventario regresará automáticamente al stock original.");
+            if (doubleCheck) {
+                const idx = appState.facturas.findIndex(f => f.id === id);
+                if (idx !== -1) {
+                    const fac = appState.facturas[idx];
+                    fac.items.forEach(item => {
+                        const prod = appState.productos.find(p => p.nombre === item.producto);
+                        if (prod) prod.stock += item.cantidad;
+                    });
+
+                    appState.facturas.splice(idx, 1);
+                    showNotification("Factura Anulada", "¡Factura Eliminada! El inventario ha sido devuelto a la bodega.", "danger");
+                    refreshViews('facturas');
+                }
+            }
+        }
+
+        // --- 4. LÓGICA DE PRODUCTOS (CRUD) ---
+        function renderProductsTable() {
+            const tbody = document.getElementById('products-table-body');
+            tbody.innerHTML = '';
+
+            appState.productos.forEach(prod => {
+                tbody.innerHTML += `
+                    <tr class="border-b border-pink-100 hover:bg-pink-50/50 transition-all text-slate-700 text-sm">
+                        <td class="py-4 px-6 text-slate-400 font-mono text-xs">#${prod.id}</td>
+                        <td class="py-4 px-6 text-cyber-accent font-mono text-xs font-bold">${prod.codigoBarras || '---'}</td>
+                        <td class="py-4 px-6 font-bold text-slate-800">${prod.nombre}</td>
+                        <td class="py-4 px-6 text-xs text-cyber-purple font-bold">${prod.categoria}</td>
+                        <td class="py-4 px-6 text-right font-black text-slate-800">$${prod.precio.toFixed(2)}</td>
+                        <td class="py-4 px-6 text-center">
+                            <span class="px-2.5 py-1 rounded text-xs font-bold ${prod.stock <= prod.limiteCritico ? 'bg-cyber-danger/10 text-cyber-danger' : 'bg-cyber-success/10 text-cyber-success'}">
+                                ${prod.stock} uds
+                            </span>
+                        </td>
+                        <td class="py-4 px-6 text-center space-x-3">
+                            <button onclick="editProduct(${prod.id})" class="text-cyber-accent hover:underline text-xs font-bold">Editar</button>
+                            <button onclick="deleteProduct(${prod.id})" class="text-cyber-danger hover:underline text-xs font-bold">Eliminar</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function filterProductsTable() {
+            const query = document.getElementById('product-search').value.toLowerCase();
+            const rows = document.getElementById('products-table-body').children;
+
+            appState.productos.forEach((p, idx) => {
+                const match = p.nombre.toLowerCase().includes(query) || 
+                              p.categoria.toLowerCase().includes(query) ||
+                              (p.codigoBarras && p.codigoBarras.toLowerCase().includes(query));
+                if (rows[idx]) {
+                    rows[idx].style.display = match ? 'table-row' : 'none';
+                }
+            });
+        }
+
+        function openProductModal() {
+            document.getElementById('product-modal').classList.remove('hidden');
+            document.getElementById('prod-modal-title').textContent = "Añadir Producto";
+            document.getElementById('prod-edit-id').value = "";
+            document.getElementById('prod-name').value = "";
+            document.getElementById('prod-cat').value = "";
+            document.getElementById('prod-price').value = "";
+            document.getElementById('prod-stock').value = "";
+            document.getElementById('prod-barcode').value = "";
+        }
+
+        function closeProductModal() {
+            document.getElementById('product-modal').classList.add('hidden');
+        }
+
+        function saveProduct() {
+            const idVal = document.getElementById('prod-edit-id').value;
+            const name = document.getElementById('prod-name').value;
+            const cat = document.getElementById('prod-cat').value;
+            const price = parseFloat(document.getElementById('prod-price').value);
+            const stock = parseInt(document.getElementById('prod-stock').value);
+            const barcode = document.getElementById('prod-barcode').value.trim();
+
+            if(!name || !cat || isNaN(price) || isNaN(stock)) {
+                showNotification("Campos Incompletos", "Por favor completa todos los campos de herramienta.", "warning");
+                return;
+            }
+
+            if(idVal) {
+                const prod = appState.productos.find(p => p.id == idVal);
+                if(prod) {
+                    prod.nombre = name;
+                    prod.categoria = cat;
+                    prod.precio = price;
+                    prod.stock = stock;
+                    prod.codigoBarras = barcode;
+                }
+            } else {
+                const newProd = {
+                    id: Math.floor(500 + Math.random() * 500),
+                    nombre: name,
+                    categoria: cat,
+                    precio: price,
+                    stock: stock,
+                    limiteCritico: 3,
+                    codigoBarras: barcode
+                };
+                appState.productos.push(newProd);
+            }
+
+            closeProductModal();
+            refreshViews('productos');
+            showNotification("Catálogo Guardado", "¡Se guardó el catálogo de productos satisfactoriamente!", "success");
+        }
+
+        function editProduct(id) {
+            const prod = appState.productos.find(p => p.id === id);
+            if(prod) {
+                openProductModal();
+                document.getElementById('prod-modal-title').textContent = "Editar Herramienta / Material";
+                document.getElementById('prod-edit-id').value = prod.id;
+                document.getElementById('prod-name').value = prod.nombre;
+                document.getElementById('prod-cat').value = prod.categoria;
+                document.getElementById('prod-price').value = prod.precio;
+                document.getElementById('prod-stock').value = prod.stock;
+                document.getElementById('prod-barcode').value = prod.codigoBarras || "";
+            }
+        }
+
+        function deleteProduct(id) {
+            const doubleCheck = confirm("¿Eliminar este producto de catálogo definitivamente?");
+            if (doubleCheck) {
+                appState.productos = appState.productos.filter(p => p.id !== id);
+                refreshViews('productos');
+                showNotification("Eliminado", "Se ha removido el producto del catálogo.", "danger");
+            }
+        }
+
+        // --- 5. LÓGICA DE INVENTARIO ---
+        function updateInventoryCounts() {
+            let ok = 0; let low = 0; let out = 0;
+            appState.productos.forEach(p => {
+                if(p.stock === 0) out++;
+                else if (p.stock <= p.limiteCritico) low++;
+                else ok++;
+            });
+            document.getElementById('inv-health-ok').textContent = `${ok} Ítems Correctos`;
+            document.getElementById('inv-low-stock').textContent = `${low} Ítems en Alerta`;
+            document.getElementById('inv-out-of-stock').textContent = `${out} Ítems Agotados`;
+        }
+
+        function renderInventoryTable() {
+            const tbody = document.getElementById('inventory-table-body');
+            tbody.innerHTML = '';
+
+            appState.productos.forEach(prod => {
+                let statusBadge = `<span class="text-xs font-bold text-cyber-success flex items-center gap-1"><i data-lucide="check" class="w-4 h-4"></i> Suficiente</span>`;
+                if(prod.stock === 0) {
+                    statusBadge = `<span class="text-xs font-bold text-cyber-danger flex items-center gap-1"><i data-lucide="x" class="w-4 h-4"></i> Agotado</span>`;
+                } else if(prod.stock <= prod.limiteCritico) {
+                    statusBadge = `<span class="text-xs font-bold text-cyber-warning flex items-center gap-1"><i data-lucide="alert-triangle" class="w-4 h-4"></i> Bajo Stock</span>`;
+                }
+
+                tbody.innerHTML += `
+                    <tr class="border-b border-pink-100 hover:bg-pink-50/50 transition-all text-slate-700">
+                        <td class="py-3 px-4 font-semibold text-slate-800">${prod.nombre}</td>
+                        <td class="py-3 px-4 font-mono text-cyber-accent text-xs font-bold">${prod.codigoBarras || '---'}</td>
+                        <td class="py-3 px-4 text-center font-mono text-slate-400 text-xs">${prod.limiteCritico} uds</td>
+                        <td class="py-3 px-4 text-center font-mono font-bold text-slate-800 text-sm">${prod.stock} uds</td>
+                        <td class="py-3 px-4 text-center">
+                            <input id="inv-input-${prod.id}" type="number" value="${prod.stock}" class="w-16 bg-white border border-cyber-border rounded-lg text-center font-bold text-slate-800 text-xs px-2 py-1 focus:outline-none focus:border-cyber-accent">
+                        </td>
+                        <td class="py-3 px-4 text-center">${statusBadge}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="saveQuickStock(${prod.id})" class="bg-cyber-accent hover:opacity-90 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg transition-all">Aplicar</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            setTimeout(() => lucide.createIcons(), 50);
+        }
+
+        function saveQuickStock(id) {
+            const inputVal = parseInt(document.getElementById(`inv-input-${id}`).value);
+            if(isNaN(inputVal) || inputVal < 0) {
+                showNotification("Valor Inválido", "Ingrese una cantidad válida de material.", "warning");
+                return;
+            }
+            const prod = appState.productos.find(p => p.id === id);
+            if (prod) {
+                prod.stock = inputVal;
+                showNotification("Ajuste Realizado", `¡Se ha actualizado el stock de "${prod.nombre}" a ${inputVal} uds!`, "success");
+                refreshViews('inventario');
+            }
+        }
+
+        // --- 6. SUSCRIPCIONES & PLANES PMC ---
+        function renderSubsTable() {
+            const tbody = document.getElementById('subs-table-body');
+            tbody.innerHTML = '';
+
+            if (appState.suscripciones.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-slate-500 text-xs">No hay suscriptores activos.</td></tr>`;
+                return;
+            }
+
+            appState.suscripciones.forEach(sub => {
+                const stBadge = sub.estado === "Activo" 
+                    ? '<span class="px-2 py-0.5 rounded text-[10px] bg-cyber-success/10 text-cyber-success font-bold">Activo</span>'
+                    : '<span class="px-2 py-0.5 rounded text-[10px] bg-cyber-danger/10 text-cyber-danger font-bold">Suspendida</span>';
+
+                tbody.innerHTML += `
+                    <tr class="border-b border-pink-100 hover:bg-pink-50/50 transition-all text-xs text-slate-700">
+                        <td class="py-3 px-4 font-bold text-slate-800">${sub.nombre}</td>
+                        <td class="py-3 px-4 text-cyber-accent font-bold">${sub.plan}</td>
+                        <td class="py-3 px-4">${sub.fInicio}</td>
+                        <td class="py-3 px-4">${sub.fFin}</td>
+                        <td class="py-3 px-4 text-right font-black text-slate-800">$${sub.costo.toFixed(2)}</td>
+                        <td class="py-3 px-4 text-center">${stBadge}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="toggleSubStatus(${sub.id})" class="text-cyber-accent hover:underline mr-2 font-bold">Estado</button>
+                            <button onclick="deleteSub(${sub.id})" class="text-cyber-danger hover:underline font-bold">Eliminar</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function openSubModal() {
+            document.getElementById('sub-modal').classList.remove('hidden');
+            document.getElementById('sub-name').value = "";
+            document.getElementById('sub-start').value = new Date().toISOString().split('T')[0];
+        }
+
+        function closeSubModal() {
+            document.getElementById('sub-modal').classList.add('hidden');
+        }
+
+        function saveSub() {
+            const name = document.getElementById('sub-name').value;
+            const planData = document.getElementById('sub-plan-select').value.split('|');
+            const start = document.getElementById('sub-start').value;
+
+            if(!name || !start) {
+                showNotification("Datos Faltantes", "Completa todos los campos correctamente.", "warning");
+                return;
+            }
+
+            const planName = planData[0];
+            const planCost = parseFloat(planData[1]);
+
+            let finDate = new Date(start);
+            if (planName.includes("Semanal")) {
+                finDate.setDate(finDate.getDate() + 7);
+            } else if (planName.includes("Mensual")) {
+                finDate.setMonth(finDate.getMonth() + 1);
+            } else {
+                finDate.setFullYear(finDate.getFullYear() + 1);
+            }
+
+            const newSubscription = {
+                id: Math.floor(1 + Math.random() * 999),
+                nombre: name,
+                plan: planName,
+                fInicio: start,
+                fFin: finDate.toISOString().split('T')[0],
+                costo: planCost,
+                estado: "Activo"
+            };
+
+            appState.suscripciones.push(newSubscription);
+            closeSubModal();
+            refreshViews('suscripciones');
+            showNotification("Suscripción Creada", `Suscripción de "${name}" creada con éxito.`, "success");
+        }
+
+        function toggleSubStatus(id) {
+            const sub = appState.suscripciones.find(s => s.id === id);
+            if (sub) {
+                sub.estado = sub.estado === "Activo" ? "Suspendida" : "Activo";
+                refreshViews('suscripciones');
+                showNotification("Estado Actualizado", `Suscripción de "${sub.nombre}" modificada.`, "info");
+            }
+        }
+
+        function deleteSub(id) {
+            const doubleCheck = confirm("¿Seguro que deseas eliminar esta suscripción del sistema?");
+            if (doubleCheck) {
+                appState.suscripciones = appState.suscripciones.filter(s => s.id !== id);
+                refreshViews('suscripciones');
+                showNotification("Suscripción Removida", "Se eliminó el suscriptor.", "danger");
+            }
+        }
+
+        function renderCitasList() {
+            const container = document.getElementById('citas-list');
+            container.innerHTML = '';
+
+            if (appState.citas.length === 0) {
+                container.innerHTML = `<p class="text-center py-10 text-slate-500 text-xs">No hay solicitudes de citas.</p>`;
+                return;
+            }
+
+            appState.citas.forEach(cita => {
+                let badgeColor = "bg-cyber-warning/10 text-cyber-warning";
+                if(cita.estado === "Aprobado") badgeColor = "bg-cyber-success/10 text-cyber-success";
+                if(cita.estado === "Rechazado") badgeColor = "bg-cyber-danger/10 text-cyber-danger";
+
+                container.innerHTML += `
+                    <div onclick="selectCita(${cita.id})" class="bg-white border border-pink-100 p-4 rounded-xl flex items-center justify-between cursor-pointer hover:border-cyber-accent transition-all ${activeCitaId === cita.id ? 'border-cyber-accent shadow-sm shadow-pink-100' : ''}">
+                        <div class="space-y-1">
+                            <h5 class="text-slate-800 text-xs font-bold">${cita.nombre}</h5>
+                            <p class="text-[10px] text-slate-500">ID: ${cita.ident} | Sugerido: ${cita.fCita} ${cita.hCita}</p>
+                        </div>
+                        <span class="px-2 py-0.5 rounded text-[9px] font-bold ${badgeColor}">${cita.estado}</span>
+                    </div>
+                `;
+            });
+        }
+
+        function selectCita(id) {
+            activeCitaId = id;
+            const cita = appState.citas.find(c => c.id === id);
+            if(!cita) return;
+
+            document.getElementById('cita-detail-empty').classList.add('hidden');
+            document.getElementById('cita-detail-card').classList.remove('hidden');
+
+            document.getElementById('detail-cit-name').textContent = cita.nombre;
+            document.getElementById('detail-cit-id').textContent = cita.ident;
+            document.getElementById('detail-cit-phone').textContent = cita.tlf;
+            document.getElementById('detail-cit-reason').textContent = cita.motivo;
+            document.getElementById('detail-cit-date').textContent = cita.fCita;
+            document.getElementById('detail-cit-time').textContent = cita.hCita;
+
+            const st = document.getElementById('detail-cit-status');
+            st.textContent = cita.estado;
+            st.className = "px-2.5 py-1 rounded-full text-[10px] font-bold " + (
+                cita.estado === "Pendiente" ? "bg-cyber-warning/10 text-cyber-warning" :
+                cita.estado === "Aprobado" ? "bg-cyber-success/10 text-cyber-success" : "bg-cyber-danger/10 text-cyber-danger"
+            );
+
+            const panel = document.getElementById('cita-decision-panel');
+            if(cita.estado === "Pendiente") {
+                panel.classList.remove('hidden');
+            } else {
+                panel.classList.add('hidden');
+            }
+
+            renderCitasList();
+        }
+
+        function openCitaModal() {
+            document.getElementById('cita-modal').classList.remove('hidden');
+            document.getElementById('cit-name').value = "";
+            document.getElementById('cit-id').value = "";
+            document.getElementById('cit-phone').value = "";
+            document.getElementById('cit-reason').value = "";
+            document.getElementById('cit-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('cit-time').value = "08:00";
+        }
+
+        function closeCitaModal() {
+            document.getElementById('cita-modal').classList.add('hidden');
+        }
+
+        function saveCita() {
+            const name = document.getElementById('cit-name').value;
+            const ident = document.getElementById('cit-id').value;
+            const phone = document.getElementById('cit-phone').value;
+            const reason = document.getElementById('cit-reason').value;
+            const date = document.getElementById('cit-date').value;
+            const time = document.getElementById('cit-time').value;
+
+            if(!name || !ident || !phone || !reason) {
+                showNotification("Faltan Campos", "Completa todos los campos de solicitud.", "warning");
+                return;
+            }
+
+            const newCita = {
+                id: Math.floor(1 + Math.random() * 999),
+                nombre: name,
+                ident: ident,
+                tlf: phone,
+                motivo: reason,
+                fCita: date,
+                hCita: time,
+                estado: "Pendiente"
+            };
+
+            appState.citas.push(newCita);
+            closeCitaModal();
+            refreshViews('citas');
+            showNotification("Cita Recibida", "Solicitud de acceso enviada al Gerente de Bodega.", "info");
+        }
+
+        function resolveCita(status) {
+            const cita = appState.citas.find(c => c.id === activeCitaId);
+            if(!cita) return;
+
+            cita.estado = status;
+            showNotification(
+                status === 'Aprobado' ? "Acceso Aprobado" : "Acceso Denegado",
+                status === 'Aprobado' 
+                    ? `¡Acceso AUTORIZADO para "${cita.nombre}"! Se ha emitido su pase de reingreso.`
+                    : `Acceso denegado para "${cita.nombre}".`,
+                status === 'Aprobado' ? "success" : "danger"
+            );
+
+            selectCita(activeCitaId);
+            renderCitasList();
+        }
+
+        // --- 8. CLIENTES CRUD ---
+        function renderClientsTable() {
+            const tbody = document.getElementById('clients-table-body');
+            tbody.innerHTML = '';
+
+            appState.clientes.forEach(cli => {
+                tbody.innerHTML += `
+                    <tr class="border-b border-pink-100 hover:bg-pink-50/50 transition-all text-slate-700 text-sm">
+                        <td class="py-4 px-6 font-mono text-xs text-slate-400">#${cli.id}</td>
+                        <td class="py-4 px-6 text-slate-800 font-bold">${cli.nombre}</td>
+                        <td class="py-4 px-6 text-xs">${cli.contacto}</td>
+                        <td class="py-4 px-6 text-right font-black ${cli.credito > 0 ? 'text-cyber-danger' : 'text-cyber-success'}">$${cli.credito.toFixed(2)}</td>
+                        <td class="py-4 px-6 text-center">
+                            <button onclick="deleteClient(${cli.id})" class="text-cyber-danger hover:underline text-xs font-bold">Eliminar</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function openAddClientModal() {
+            document.getElementById('client-modal').classList.remove('hidden');
+            document.getElementById('cli-name').value = "";
+            document.getElementById('cli-contact').value = "";
+            document.getElementById('cli-credit').value = "0";
+        }
+
+        function closeClientModal() {
+            document.getElementById('client-modal').classList.add('hidden');
+        }
+
+        function saveClient() {
+            const name = document.getElementById('cli-name').value;
+            const contact = document.getElementById('cli-contact').value;
+            const credit = parseFloat(document.getElementById('cli-credit').value) || 0;
+
+            if(!name || !contact) {
+                showNotification("Parámetros Vacíos", "Completa de forma correcta los campos del cliente.", "warning");
+                return;
+            }
+
+            const newCli = {
+                id: Math.floor(10 + Math.random() * 90),
+                nombre: name,
+                contacto: contact,
+                credito: credit
+            };
+            appState.clientes.push(newCli);
+            closeClientModal();
+            refreshViews('clientes');
+            refreshViews('ventas');
+            showNotification("Cliente Creado", "¡Se ha registrado el nuevo cliente!", "success");
+        }
+
+        function deleteClient(id) {
+            const doubleCheck = confirm("¿Eliminar este cliente del registro?");
+            if (doubleCheck) {
+                appState.clientes = appState.clientes.filter(c => c.id !== id);
+                refreshViews('clientes');
+                showNotification("Cliente Removido", "Se eliminó el perfil del cliente.", "danger");
+            }
+        }
+
+        // --- 9. PROVEEDORES CRUD ---
+        function renderSuppliersTable() {
+            const tbody = document.getElementById('suppliers-table-body');
+            tbody.innerHTML = '';
+            appState.proveedores.forEach(sup => {
+                tbody.innerHTML += `
+                    <tr class="border-b border-pink-100 hover:bg-pink-50/50 transition-all text-slate-700 text-sm">
+                        <td class="py-4 px-6 text-slate-800 font-bold">${sup.nombre}</td>
+                        <td class="py-4 px-6 text-xs text-cyber-accent font-bold">${sup.contacto}</td>
+                        <td class="py-4 px-6 text-xs">${sup.direccion}</td>
+                        <td class="py-4 px-6 text-center">
+                            <button onclick="deleteSupplier(${sup.id})" class="text-cyber-danger hover:underline text-xs font-bold">Eliminar</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function openSupplierModal() {
+            document.getElementById('supplier-modal').classList.remove('hidden');
+            document.getElementById('sup-name').value = "";
+            document.getElementById('sup-contact').value = "";
+            document.getElementById('sup-address').value = "";
+        }
+
+        function closeSupplierModal() {
+            document.getElementById('supplier-modal').classList.add('hidden');
+        }
+
+        function saveSupplier() {
+            const name = document.getElementById('sup-name').value;
+            const contact = document.getElementById('sup-contact').value;
+            const address = document.getElementById('sup-address').value;
+
+            if(!name || !contact) {
+                showNotification("Parámetros Vacíos", "Ingresa los datos del proveedor.", "warning");
+                return;
+            }
+
+            appState.proveedores.push({
+                id: Math.floor(100 + Math.random() * 900),
+                nombre: name,
+                contacto: contact,
+                direccion: address
+            });
+
+            closeSupplierModal();
+            refreshViews('proveedores');
+            showNotification("Proveedor Añadido", "¡Proveedor añadido de manera exitosa!", "success");
+        }
+
+        function deleteSupplier(id) {
+            const doubleCheck = confirm("¿Desvincular proveedor del sistema?");
+            if (doubleCheck) {
+                appState.proveedores = appState.proveedores.filter(s => s.id !== id);
+                refreshViews('proveedores');
+                showNotification("Proveedor Eliminado", "Se quitó al proveedor del listado.", "danger");
+            }
+        }
+
+        // --- 10. GASTOS CRUD ---
+        function renderExpensesTable() {
+            const tbody = document.getElementById('expenses-table-body');
+            tbody.innerHTML = '';
+            appState.gastos.forEach(gas => {
+                tbody.innerHTML += `
+                    <tr class="border-b border-pink-100 hover:bg-pink-50/50 transition-all text-slate-700 text-sm">
+                        <td class="py-4 px-6 text-slate-800 font-semibold">${gas.descripcion}</td>
+                        <td class="py-4 px-6 text-center text-xs font-mono">${gas.fecha}</td>
+                        <td class="py-4 px-6 text-xs text-cyber-purple font-bold">${gas.categoria}</td>
+                        <td class="py-4 px-6 text-right text-cyber-danger font-black">-$${gas.monto.toFixed(2)}</td>
+                        <td class="py-4 px-6 text-center">
+                            <button onclick="deleteExpense(${gas.id})" class="text-cyber-danger hover:underline text-xs font-bold">Eliminar</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function openExpenseModal() {
+            document.getElementById('expense-modal').classList.remove('hidden');
+            document.getElementById('exp-name').value = "";
+            document.getElementById('exp-cat').value = "";
+            document.getElementById('exp-amount').value = "";
+        }
+
+        function closeExpenseModal() {
+            document.getElementById('expense-modal').classList.add('hidden');
+        }
+
+        function saveExpense() {
+            const name = document.getElementById('exp-name').value;
+            const cat = document.getElementById('exp-cat').value;
+            const amount = parseFloat(document.getElementById('exp-amount').value);
+
+            if(!name || isNaN(amount) || amount <= 0) {
+                showNotification("Monto Inválido", "Ingresa los datos del gasto de forma válida.", "warning");
+                return;
+            }
+
+            appState.gastos.push({
+                id: Math.floor(1000 + Math.random() * 9000),
+                descripcion: name,
+                categoria: cat || "Operación",
+                monto: amount,
+                fecha: new Date().toISOString().split('T')[0]
+            });
+
+            closeExpenseModal();
+            refreshViews('gastos');
+            showNotification("Gasto Guardado", "¡Se ha asentado el gasto operativo!", "success");
+        }
+
+        function deleteExpense(id) {
+            const doubleCheck = confirm("¿Eliminar este gasto?");
+            if (doubleCheck) {
+                appState.gastos = appState.gastos.filter(g => g.id !== id);
+                refreshViews('gastos');
+                showNotification("Gasto Removido", "Se ha borrado el gasto.", "danger");
+            }
+        }
+
+        // --- 11. REPORTES FINANCIEROS ---
+        function renderFinancialSummary() {
+            const totalIn = appState.facturas.reduce((sum, f) => sum + f.total, 0);
+            const totalOut = appState.gastos.reduce((sum, g) => sum + g.monto, 0);
+            const netProfit = totalIn - totalOut;
+
+            document.getElementById('rep-total-in').textContent = `+$${totalIn.toFixed(2)}`;
+            document.getElementById('rep-total-out').textContent = `-$${totalOut.toFixed(2)}`;
+            document.getElementById('rep-net-profit').textContent = `$${netProfit.toFixed(2)}`;
+            if(netProfit >= 0) {
+                document.getElementById('rep-net-profit').className = "text-3xl sm:text-4xl font-extrabold text-cyber-success mt-2";
+            } else {
+                document.getElementById('rep-net-profit').className = "text-3xl sm:text-4xl font-extrabold text-cyber-danger mt-2";
+            }
+
+            const tbody = document.getElementById('audit-table-body');
+            tbody.innerHTML = '';
+
+            let logs = [];
+            appState.facturas.forEach(f => {
+                logs.push({ nombre: `Venta Facturada (Cliente: ${f.cliente})`, tipo: 'Ingreso', monto: f.total, fecha: f.fecha, est: 'Completado' });
+            });
+            appState.gastos.forEach(g => {
+                logs.push({ nombre: g.descripcion, tipo: 'Egreso', monto: g.monto, fecha: g.fecha, est: 'Asentado' });
+            });
+
+            logs.forEach(log => {
+                const colorType = log.tipo === 'Ingreso' ? 'text-cyber-success' : 'text-cyber-danger';
+                const sign = log.tipo === 'Ingreso' ? '+' : '-';
+                tbody.innerHTML += `
+                    <tr class="border-b border-pink-100 hover:bg-pink-50/50 transition-all text-xs">
+                        <td class="py-3 px-4 font-bold text-slate-800">${log.nombre}</td>
+                        <td class="py-3 px-4 font-semibold ${colorType}">${log.tipo}</td>
+                        <td class="py-3 px-4 font-mono text-slate-400">${log.fecha}</td>
+                        <td class="py-3 px-4 text-right font-black ${colorType}">${sign}$${log.monto.toFixed(2)}</td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="bg-pink-50 text-cyber-accent border border-pink-200 px-2 py-0.5 rounded-lg font-mono">${log.est}</span>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // --- 12. USUARIOS STAFF ---
+        function renderUsersTable() {
+            const container = document.getElementById('users-cards-container');
+            container.innerHTML = '';
+
+            appState.usuarios.forEach(u => {
+                container.innerHTML += `
+                    <div class="glass-card p-5 rounded-2xl flex items-center justify-between border border-pink-200">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-cyber-accent/20 to-cyber-purple/20 border border-cyber-accent/20 flex items-center justify-center font-bold text-cyber-accent uppercase">
+                                ${u.nombre.charAt(0)}${u.nombre.split(' ')[1] ? u.nombre.split(' ')[1].charAt(0) : ''}
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-slate-800 text-sm">${u.nombre}</h4>
+                                <p class="text-xs text-cyber-accent font-semibold">${u.rol}</p>
+                            </div>
+                        </div>
+                        <div class="text-right space-y-1">
+                            <span class="px-2 py-0.5 text-[10px] rounded font-bold ${u.estado === 'Activo' ? 'bg-cyber-success/10 text-cyber-success' : 'bg-cyber-danger/10 text-cyber-danger'}">${u.estado}</span>
+                            <div><button onclick="deleteUser(${u.id})" class="text-[10px] text-cyber-danger hover:underline font-bold">Dar de baja</button></div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function openUserModal() {
+            document.getElementById('user-modal').classList.remove('hidden');
+            document.getElementById('usr-name').value = "";
+            document.getElementById('usr-role').value = "";
+        }
+
+        function closeUserModal() {
+            document.getElementById('user-modal').classList.add('hidden');
+        }
+
+        function saveUser() {
+            const name = document.getElementById('usr-name').value;
+            const role = document.getElementById('usr-role').value;
+            const status = document.getElementById('usr-status').value;
+
+            if(!name || !role) {
+                showNotification("Faltan Datos", "Completa todos los campos.", "warning");
+                return;
+            }
+
+            appState.usuarios.push({
+                id: Math.floor(10 + Math.random() * 90),
+                nombre: name,
+                rol: role,
+                estado: status
+            });
+
+            closeUserModal();
+            refreshViews('usuarios');
+            showNotification("Usuario Creado", "¡Nuevo personal agregado con éxito!", "success");
+        }
+
+        function deleteUser(id) {
+            const doubleCheck = confirm("¿Dar de baja laboral del colaborador?");
+            if (doubleCheck) {
+                appState.usuarios = appState.usuarios.filter(u => u.id !== id);
+                refreshViews('usuarios');
+                showNotification("Colaborador Removido", "Se le dio de baja al colaborador.", "danger");
+            }
+        }
+
+        // --- 13. CONFIGURACIÓN ---
+        function loadConfiguration() {
+            document.getElementById('cfg-manager-name').value = appState.config.managerName || "Pastor Arold Fleurimond";
+            document.getElementById('cfg-manager-phone').value = appState.config.managerPhone;
+            document.getElementById('cfg-tax-rate').value = appState.config.taxRate;
+            document.getElementById('cfg-warehouse-address').value = appState.config.address;
+        }
+
+        function saveConfiguration() {
+            const name = document.getElementById('cfg-manager-name').value;
+            const phone = document.getElementById('cfg-manager-phone').value;
+            const tax = parseInt(document.getElementById('cfg-tax-rate').value);
+            const address = document.getElementById('cfg-warehouse-address').value;
+
+            if(!name || !phone || isNaN(tax) || !address) {
+                showNotification("Parámetros Vacíos", "Por favor rellena todos los campos.", "warning");
+                return;
+            }
+
+            appState.config.managerName = name;
+            appState.config.managerPhone = phone;
+            appState.config.taxRate = tax;
+            appState.config.address = address;
+
+            showNotification("Configuración Guardada", "¡Configuración de la Bodega guardada de forma segura!", "success");
+        }
+
+        function loadReceiptToModal(invoice) {
+            document.getElementById('rec-address').textContent = appState.config.address;
+            document.getElementById('rec-phone').textContent = `Teléfono Gerente: ${appState.config.managerPhone}`;
+            document.getElementById('rec-manager').textContent = `Gerente: ${appState.config.managerName}`;
+            document.getElementById('rec-date').textContent = `Fecha: ${invoice.fecha}`;
+            document.getElementById('rec-number').textContent = `Factura N#: ${invoice.id}`;
+
+            const itemsList = document.getElementById('rec-items-list');
+            itemsList.innerHTML = '';
+            invoice.items.forEach(it => {
+                const sub = it.precio * it.cantidad;
+                itemsList.innerHTML += `
+                    <div class="flex justify-between">
+                        <span>${it.producto} (x${it.cantidad})</span>
+                        <span>$${sub.toFixed(2)}</span>
+                    </div>
+                `;
+            });
+
+            document.getElementById('rec-subtotal').textContent = `$${invoice.subtotal.toFixed(2)}`;
+            document.getElementById('rec-tax').textContent = `$${invoice.itbis.toFixed(2)}`;
+            document.getElementById('rec-total').textContent = `$${invoice.total.toFixed(2)}`;
+            
+            const translation = {
+                efectivo: "Pago: EFECTIVO",
+                transferencia: "Pago: TRANSFERENCIA BANCARIA",
+                credito: "COMPRA A CRÉDITO (PTARMIGAN MEDIA)",
+                cotizacion: "COTIZACIÓN VALIDA POR 15 DÍAS"
+            }[invoice.metodo] || "Pago: Efectivo";
+
+            document.getElementById('rec-payment-method').textContent = translation;
+            document.getElementById('receipt-modal').classList.remove('hidden');
+        }
+
+        function viewReceiptDirectly(invoiceId) {
+            const fac = appState.facturas.find(f => f.id === invoiceId);
+            if (fac) {
+                loadReceiptToModal(fac);
+            }
+        }
+
+        function closeReceiptModal() {
+            document.getElementById('receipt-modal').classList.add('hidden');
+        }
+
+        function triggerReceiptPrint() {
+            if(currentCart.length === 0) {
+                showNotification("Carrito Vacío", "El carrito se encuentra vacío para simular una impresión. Agrega herramientas primero.", "warning");
+                return;
+            }
+            const subtotal = currentCart.reduce((sum, i) => sum + (i.precio * i.cantidad), 0);
+            const tax = subtotal * (appState.config.taxRate / 100);
+            const total = subtotal + tax;
+
+            const mockInvoice = {
+                id: "PRE-PRINT",
+                cliente: document.getElementById('pos-client-select').options[document.getElementById('pos-client-select').selectedIndex].text,
+                items: currentCart.map(i => ({ producto: i.nombre, cantidad: i.cantidad, precio: i.precio })),
+                subtotal: subtotal,
+                itbis: tax,
+                total: total,
+                metodo: selectedPaymentMethod,
+                fecha: new Date().toLocaleString()
+            };
+            loadReceiptToModal(mockInvoice);
+        }
+
+        function toggleAIChat() {
+            const chat = document.getElementById('ai-chat-box');
+            chat.classList.toggle('hidden');
+            if(!chat.classList.contains('hidden')) {
+                document.getElementById('ai-chat-input').focus();
+            }
+        }
+
+        function handleAIKeyPress(event) {
+            if(event.key === 'Enter') {
+                sendAIQuery();
+            }
+        }
+
+        function sendAIQuery() {
+            const input = document.getElementById('ai-chat-input');
+            const query = input.value.trim();
+            if(!query) return;
+
+            appendChatMessage(query, 'user');
+            input.value = '';
+
+            setTimeout(() => {
+                const response = processAIAnswer(query);
+                appendChatMessage(response, 'bot');
+            }, 500);
+        }
+
+        function appendChatMessage(text, sender) {
+            const chatMessages = document.getElementById('ai-chat-messages');
+            const messageDiv = document.createElement('div');
+            
+            if(sender === 'user') {
+                messageDiv.className = "bg-cyber-accent text-white font-bold p-3 rounded-2xl max-w-[85%] self-end text-xs leading-relaxed";
+                messageDiv.textContent = text;
+            } else {
+                messageDiv.className = "bg-white border border-pink-100 p-3 rounded-2xl max-w-[85%] self-start text-xs leading-relaxed space-y-1 text-slate-800 shadow-sm";
+                messageDiv.innerHTML = text;
+            }
+
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function processAIAnswer(query) {
+            const q = query.toLowerCase();
+
+            if (q.includes('resumen') || q.includes('esta semana') || q.includes('este mes') || q.includes('este año') || q.includes('últimos días') || q.includes('hoy') || q.includes('temporal')) {
+                const now = new Date("2026-06-29T23:59:59");
+                const todayStr = "2026-06-29";
+                let salesToday = 0; let salesLast3Days = 0; let salesThisWeek = 0; let salesThisMonth = 0; let salesThisYear = 0;
+
+                appState.facturas.forEach(f => {
+                    const parts = f.fecha.split(" ");
+                    const dateStr = parts[0];
+                    const fDate = new Date(dateStr + "T12:00:00");
+                    const diffTime = Math.abs(now - fDate);
+                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+                    if (dateStr === todayStr) salesToday += f.total;
+                    if (diffDays <= 3) salesLast3Days += f.total;
+                    const startOfWeek = new Date("2026-06-23T00:00:00");
+                    if (fDate >= startOfWeek && fDate <= now) salesThisWeek += f.total;
+                    if (fDate.getFullYear() === 2026 && fDate.getMonth() === 5) salesThisMonth += f.total;
+                    if (fDate.getFullYear() === 2026) salesThisYear += f.total;
+                });
+
+                return `📊 <strong>Resumen de ventas temporales Ptarmigan:</strong><br>` +
+                       `• <strong>Hoy:</strong> $${salesToday.toFixed(2)}<br>` +
+                       `• <strong>Últimos días:</strong> $${salesLast3Days.toFixed(2)}<br>` +
+                       `• <strong>Esta Semana:</strong> $${salesThisWeek.toFixed(2)}<br>` +
+                       `• <strong>Este Mes (Junio):</strong> $${salesThisMonth.toFixed(2)}<br>` +
+                       `• <strong>Este Año:</strong> $${salesThisYear.toFixed(2)}`;
+            }
+
+            if(q.includes('cotiza') || q.includes('presupuesto')) {
+                const count = appState.cotizaciones.length;
+                const total = appState.cotizaciones.reduce((acc, c) => acc + c.total, 0);
+                return `Tenemos registradas <strong>${count} cotizaciones activas</strong> en PMC por un valor total de <strong>$${total.toFixed(2)}</strong>.`;
+            }
+
+            if(q.includes('suscrip') || q.includes('planes') || q.includes('miembros')) {
+                const active = appState.suscripciones.filter(s => s.estado === 'Activo').length;
+                return `Actualmente hay <strong>${appState.suscripciones.length} miembros registrados</strong>, de los cuales <strong>${active} tienen su suscripción activa</strong>.`;
+            }
+
+            if(q.includes('cita') || q.includes('reingreso') || q.includes('acceso') || q.includes('pase')) {
+                const pending = appState.citas.filter(c => c.estado === 'Pendiente').length;
+                return `Hay <strong>${appState.citas.length} citas registradas</strong> en total. Actualmente tenemos <strong>${pending} peticiones de reingreso pendientes</strong> de aprobación del Gerente.`;
+            }
+
+            if(q.includes('stock') || q.includes('inventario') || q.includes('herramienta') || q.includes('materiales') || q.includes('hay')) {
+                const totalStock = appState.productos.reduce((acc, p) => acc + p.stock, 0);
+                const outOfStock = appState.productos.filter(p => p.stock === 0).map(p => p.nombre);
+                const lowStock = appState.productos.filter(p => p.stock > 0 && p.stock <= p.limiteCritico).map(p => `${p.nombre} (${p.stock} uds)`);
+                
+                let answer = `De acuerdo con la base de datos en tiempo real de PMC, tenemos un inventario total de <strong>${totalStock} unidades</strong> físicas en la bodega.<br><br>`;
+                if(lowStock.length > 0) {
+                    answer += `⚠️ <strong>Ítems en alerta crítica de stock:</strong><br>${lowStock.join(', ')}.<br><br>`;
+                }
+                if(outOfStock.length > 0) {
+                    answer += `❌ <strong>Productos agotados totales:</strong><br>${outOfStock.join(', ')}.`;
+                } else {
+                    answer += `✅ No poseemos productos totalmente agotados hoy.`;
+                }
+                return answer;
+            }
+
+            if(q.includes('venta') || q.includes('recaudado') || q.includes('factura') || q.includes('dinero') || q.includes('ingreso')) {
+                const countSales = appState.facturas.length;
+                const totalSales = appState.facturas.reduce((acc, f) => acc + f.total, 0);
+                return `Hemos procesado <strong>${countSales} facturas</strong> con una recaudación bruta de <strong>$${totalSales.toFixed(2)}</strong>.`;
+            }
+
+            if(q.includes('gasto') || q.includes('egreso') || q.includes('perdi')) {
+                const totalExpenses = appState.gastos.reduce((acc, g) => acc + g.monto, 0);
+                return `El total registrado en el libro de egresos operativos asciende a <strong>-$${totalExpenses.toFixed(2)}</strong>.`;
+            }
+
+            if(q.includes('telefono') || q.includes('gerente') || q.includes('direccion') || q.includes('contacto') || q.includes('pastor')) {
+                return `El gerente general de la bodega es <strong>${appState.config.managerName}</strong>.<br>Teléfono directo: <strong>${appState.config.managerPhone}</strong>.<br>Dirección registrada: <strong>${appState.config.address}</strong>.`;
+            }
+
+            return `Disculpa, no logré procesar exactamente tu pregunta. Consúltame sobre <strong>"resumen de ventas"</strong>, <strong>"suscripciones"</strong>, <strong>"citas de reingreso"</strong>, <strong>"stock"</strong> o <strong>"gastos"</strong>.`;
+        }
+
+        // --- INICIALIZADOR DE PROCESO ---
+        window.onload = () => {
+            lucide.createIcons();
+            runLiveClock();
+            loadConfiguration();
+            switchModule('dashboard');
+            
+            // Adaptabilidad inicial de Sidebar basada en el dispositivo al cargar
+            if (window.innerWidth < 1024) {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+            }
+        };
+
+        // Redimensionamiento dinámico fluido
+        window.onresize = () => {
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('main-content');
+            if (window.innerWidth >= 1024) {
+                sidebar.classList.remove('-translate-x-full');
+                sidebar.style.width = '16rem';
+                mainContent.classList.remove('lg:ml-0');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                sidebar.style.width = '';
+            }
+        };
+    </script>
+</body>
+</html>
